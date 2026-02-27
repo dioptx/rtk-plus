@@ -7,6 +7,7 @@ mod curl_cmd;
 mod deps;
 mod diff_cmd;
 mod discover;
+mod disk_cmd;
 mod display_helpers;
 mod env_cmd;
 mod filter;
@@ -26,6 +27,7 @@ mod lint_cmd;
 mod local_llm;
 mod log_cmd;
 mod ls;
+mod make_cmd;
 mod next_cmd;
 mod npm_cmd;
 mod parser;
@@ -34,6 +36,7 @@ mod playwright_cmd;
 mod pnpm_cmd;
 mod prettier_cmd;
 mod prisma_cmd;
+mod ps_cmd;
 mod pytest_cmd;
 mod read;
 mod ruff_cmd;
@@ -530,6 +533,34 @@ enum Commands {
         args: Vec<String>,
     },
 
+    /// Make build with compact output (strip compilation lines, keep errors)
+    Make {
+        /// Make arguments (targets, flags like -j4, etc.)
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+        args: Vec<String>,
+    },
+
+    /// Process listing with compact output (strip kernel/system, top by CPU)
+    Ps {
+        /// ps arguments (e.g., aux, -ef)
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+        args: Vec<String>,
+    },
+
+    /// Disk usage with compact output (top entries by size)
+    Du {
+        /// du arguments (e.g., -sh *, -h --max-depth=1)
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+        args: Vec<String>,
+    },
+
+    /// Disk free with compact output (real disks only, usage warnings)
+    Df {
+        /// df arguments (e.g., -h, -T)
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+        args: Vec<String>,
+    },
+
     /// Show hook rewrite audit metrics (requires RTK_HOOK_AUDIT=1)
     #[command(name = "hook-audit")]
     HookAudit {
@@ -670,6 +701,12 @@ enum DockerCommands {
     Images,
     /// Show container logs (deduplicated)
     Logs { container: String },
+    /// Build image with compact output (strip BuildKit steps, keep errors + image SHA)
+    Build {
+        /// Build arguments (context path, -t tag, -f Dockerfile, etc.)
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+        args: Vec<String>,
+    },
     /// Docker Compose commands with compact output
     Compose {
         #[command(subcommand)]
@@ -1026,6 +1063,9 @@ fn main() -> Result<()> {
             }
             DockerCommands::Logs { container: c } => {
                 container::run(container::ContainerCmd::DockerLogs, &[c], cli.verbose)?;
+            }
+            DockerCommands::Build { args } => {
+                container::run(container::ContainerCmd::DockerBuild, &args, cli.verbose)?;
             }
             DockerCommands::Compose { command: compose } => match compose {
                 ComposeCommands::Ps => {
@@ -1425,6 +1465,22 @@ fn main() -> Result<()> {
 
         Commands::GolangciLint { args } => {
             golangci_cmd::run(&args, cli.verbose)?;
+        }
+
+        Commands::Make { args } => {
+            make_cmd::run(&args, cli.verbose)?;
+        }
+
+        Commands::Ps { args } => {
+            ps_cmd::run(&args, cli.verbose)?;
+        }
+
+        Commands::Du { args } => {
+            disk_cmd::run_du(&args, cli.verbose)?;
+        }
+
+        Commands::Df { args } => {
+            disk_cmd::run_df(&args, cli.verbose)?;
         }
 
         Commands::HookAudit { since } => {

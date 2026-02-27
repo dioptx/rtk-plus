@@ -8,6 +8,7 @@ pub enum ContainerCmd {
     DockerPs,
     DockerImages,
     DockerLogs,
+    DockerBuild,
     KubectlPods,
     KubectlServices,
     KubectlLogs,
@@ -18,6 +19,7 @@ pub fn run(cmd: ContainerCmd, args: &[String], verbose: u8) -> Result<()> {
         ContainerCmd::DockerPs => docker_ps(verbose),
         ContainerCmd::DockerImages => docker_images(verbose),
         ContainerCmd::DockerLogs => docker_logs(args, verbose),
+        ContainerCmd::DockerBuild => docker_build(args, verbose),
         ContainerCmd::KubectlPods => kubectl_pods(args, verbose),
         ContainerCmd::KubectlServices => kubectl_services(args, verbose),
         ContainerCmd::KubectlLogs => kubectl_logs(args, verbose),
@@ -79,6 +81,162 @@ fn docker_ps(_verbose: u8) -> Result<()> {
     print!("{}", rtk);
     timer.track("docker ps", "rtk docker ps", &raw, &rtk);
     Ok(())
+}
+
+fn docker_build(args: &[String], verbose: u8) -> Result<()> {
+    let timer = tracking::TimedExecution::start();
+
+    let mut cmd = Command::new("docker");
+    cmd.arg("build");
+    for arg in args {
+        cmd.arg(arg);
+    }
+
+    if verbose > 0 {
+        eprintln!("Running: docker build {}", args.join(" "));
+    }
+
+    let output = cmd.output().context("Failed to run docker build")?;
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    // BuildKit sends most output to stderr
+    let raw = format!("{}\n{}", stdout, stderr);
+
+    let exit_code = output
+        .status
+        .code()
+        .unwrap_or(if output.status.success() { 0 } else { 1 });
+    let filtered = filter_docker_build(&raw);
+
+    if let Some(hint) = crate::tee::tee_and_hint(&raw, "docker_build", exit_code) {
+        println!("{}\n{}", filtered, hint);
+    } else {
+        println!("{}", filtered);
+    }
+
+    timer.track(
+        &format!("docker build {}", args.join(" ")),
+        &format!("rtk docker build {}", args.join(" ")),
+        &raw,
+        &filtered,
+    );
+
+    if !output.status.success() {
+        std::process::exit(exit_code);
+    }
+
+    Ok(())
+}
+
+/// Filter docker build (BuildKit) output
+fn filter_docker_build(output: &str) -> String {
+    let mut total_steps: usize = 0;
+    let mut cached_steps: usize = 0;
+    let mut errors: Vec<String> = Vec::new();
+    let mut image_sha: Option<String> = None;
+    let mut image_name: Option<String> = None;
+    let mut total_time: Option<String> = None;
+
+    for line in output.lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+
+        // BuildKit step lines: "#N [stage N/M] ..."
+        if trimmed.starts_with('#') && trimmed.len() > 1 {
+            let rest = &trimmed[1..];
+            if rest.starts_with(|c: char| c.is_ascii_digit()) {
+                total_steps += 1;
+                if trimmed.contains("CACHED") {
+                    cached_steps += 1;
+                }
+                continue;
+            }
+        }
+
+        // Legacy builder step lines: "Step N/M : ..."
+        if trimmed.starts_with("Step ") && trimmed.contains('/') {
+            total_steps += 1;
+            if trimmed.contains("Using cache") {
+                cached_steps += 1;
+            }
+            continue;
+        }
+
+        // Image SHA
+        if trimmed.contains("writing image sha256:") {
+            if let Some(sha_start) = trimmed.find("sha256:") {
+                let sha = &trimmed[sha_start..];
+                let sha_end = 19.min(sha.len()); // sha256: (7) + 12 hex chars
+                image_sha = Some(sha[..sha_end].to_string());
+            }
+            continue;
+        }
+
+        // Image naming
+        if trimmed.contains("naming to") {
+            if let Some(name_start) = trimmed.find("naming to ") {
+                let name = &trimmed[name_start + 10..];
+                let name_end = name.find(' ').unwrap_or(name.len());
+                image_name = Some(name[..name_end].to_string());
+            }
+            continue;
+        }
+
+        // Total time from FINISHED line
+        if trimmed.contains("FINISHED") {
+            // Extract time like "12.3s"
+            for word in trimmed.split_whitespace() {
+                if word.ends_with('s') && word[..word.len() - 1].parse::<f64>().is_ok() {
+                    total_time = Some(word.to_string());
+                }
+            }
+            continue;
+        }
+
+        // Errors
+        if trimmed.contains("ERROR") || trimmed.contains("error:") || trimmed.starts_with("------") {
+            if !trimmed.starts_with("------") {
+                errors.push(trimmed.to_string());
+            }
+            continue;
+        }
+
+        // Skip progress/timing lines like " 0.0s" or "DONE 0.1s"
+        if trimmed.starts_with("DONE") || trimmed.ends_with(" done") {
+            continue;
+        }
+    }
+
+    let mut result = String::new();
+    let rebuilt = total_steps.saturating_sub(cached_steps);
+
+    result.push_str(&format!(
+        "docker build: {} steps ({} cached, {} rebuilt)",
+        total_steps, cached_steps, rebuilt
+    ));
+
+    if let Some(time) = total_time {
+        result.push_str(&format!(" {}", time));
+    }
+
+    if let Some(name) = image_name {
+        result.push_str(&format!(" | Image: {}", name));
+    }
+
+    if let Some(sha) = image_sha {
+        result.push_str(&format!(" ({})", sha));
+    }
+
+    if !errors.is_empty() {
+        result.push_str(&format!("\n\n❌ {} error(s):\n", errors.len()));
+        for err in errors.iter().take(10) {
+            result.push_str(&format!("  {}\n", err));
+        }
+    }
+
+    result.trim_end().to_string()
 }
 
 fn docker_images(_verbose: u8) -> Result<()> {
@@ -851,5 +1009,96 @@ api-1  | Connected to database";
     fn test_compact_ports_many() {
         let result = compact_ports("0.0.0.0:80->80/tcp, 0.0.0.0:443->443/tcp, 0.0.0.0:8080->8080/tcp, 0.0.0.0:9090->9090/tcp");
         assert!(result.contains("..."), "should truncate for >3 ports");
+    }
+
+    // ── docker build ─────────────────────────────────
+
+    #[test]
+    fn test_filter_docker_build_buildkit() {
+        let raw = "\
+#1 [internal] load build definition from Dockerfile
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/node:20
+#2 DONE 1.2s
+
+#3 [1/6] FROM docker.io/library/node:20@sha256:abc123
+#3 CACHED
+
+#4 [2/6] WORKDIR /app
+#4 CACHED
+
+#5 [3/6] COPY package*.json ./
+#5 DONE 0.1s
+
+#6 [4/6] RUN npm install
+#6 DONE 8.5s
+
+#7 [5/6] COPY . .
+#7 DONE 0.2s
+
+#8 [6/6] RUN npm run build
+#8 DONE 3.2s
+
+#9 exporting to image
+#9 writing image sha256:abc123def456789 0.0s
+#9 naming to docker.io/library/myapp:latest 0.0s
+#9 DONE 0.5s
+
+[+] Building 14.2s (8/8) FINISHED";
+
+        let result = filter_docker_build(raw);
+        assert!(result.contains("9 steps"));
+        assert!(result.contains("2 cached"));
+        assert!(result.contains("7 rebuilt"));
+        assert!(result.contains("14.2s"));
+        assert!(result.contains("myapp:latest"));
+        assert!(result.contains("sha256:"));
+        assert!(!result.contains("DONE 0.0s"));
+        assert!(!result.contains("[internal]"));
+    }
+
+    #[test]
+    fn test_filter_docker_build_with_error() {
+        let raw = "\
+#1 [internal] load build definition from Dockerfile
+#1 DONE 0.0s
+#2 [1/2] FROM docker.io/library/node:20
+#2 CACHED
+#3 [2/2] RUN npm install
+#3 ERROR: process \"/bin/sh -c npm install\" did not complete successfully";
+
+        let result = filter_docker_build(raw);
+        assert!(result.contains("error"));
+        assert!(result.contains("npm install"));
+    }
+
+    #[test]
+    fn test_filter_docker_build_empty() {
+        let result = filter_docker_build("");
+        assert!(result.contains("0 steps"));
+    }
+
+    #[test]
+    fn test_filter_docker_build_savings() {
+        let mut raw = String::new();
+        for i in 1..=20 {
+            raw.push_str(&format!("#{}  [{}/20] RUN echo step{}\n", i, i, i));
+            raw.push_str(&format!("#{}  DONE 0.1s\n\n", i));
+        }
+        raw.push_str("#21 exporting to image\n");
+        raw.push_str("#21 writing image sha256:abc123def456 0.0s\n");
+        raw.push_str("#21 naming to myapp:latest 0.0s\n");
+        raw.push_str("[+] Building 5.0s (20/20) FINISHED\n");
+
+        let result = filter_docker_build(&raw);
+        let input_tokens = raw.split_whitespace().count();
+        let output_tokens = result.split_whitespace().count();
+        let savings = 100.0 - (output_tokens as f64 / input_tokens as f64 * 100.0);
+        assert!(
+            savings >= 60.0,
+            "Expected ≥60% savings, got {:.1}%",
+            savings
+        );
     }
 }
