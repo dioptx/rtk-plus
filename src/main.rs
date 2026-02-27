@@ -534,6 +534,7 @@ enum Commands {
     },
 
     /// Make build with compact output (strip compilation lines, keep errors)
+    #[command(disable_help_flag = true)]
     Make {
         /// Make arguments (targets, flags like -j4, etc.)
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
@@ -541,6 +542,7 @@ enum Commands {
     },
 
     /// Process listing with compact output (strip kernel/system, top by CPU)
+    #[command(disable_help_flag = true)]
     Ps {
         /// ps arguments (e.g., aux, -ef)
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
@@ -548,6 +550,7 @@ enum Commands {
     },
 
     /// Disk usage with compact output (top entries by size)
+    #[command(disable_help_flag = true)]
     Du {
         /// du arguments (e.g., -sh *, -h --max-depth=1)
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
@@ -555,6 +558,7 @@ enum Commands {
     },
 
     /// Disk free with compact output (real disks only, usage warnings)
+    #[command(disable_help_flag = true)]
     Df {
         /// df arguments (e.g., -h, -T)
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
@@ -702,6 +706,7 @@ enum DockerCommands {
     /// Show container logs (deduplicated)
     Logs { container: String },
     /// Build image with compact output (strip BuildKit steps, keep errors + image SHA)
+    #[command(disable_help_flag = true)]
     Build {
         /// Build arguments (context path, -t tag, -f Dockerfile, etc.)
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]

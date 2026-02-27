@@ -166,6 +166,32 @@ fn filter_df_output(output: &str) -> String {
 
     let header = lines.remove(0);
 
+    // Detect column layout from header
+    // Linux: Filesystem Size Used Avail Use% Mounted on  (6+ cols, Use% at index 4)
+    // macOS: Filesystem Size Used Avail Capacity iused ifree %iused Mounted on (9+ cols)
+    let header_parts: Vec<&str> = header.split_whitespace().collect();
+    let is_macos = header_parts
+        .iter()
+        .any(|&h| h == "Capacity" || h == "iused");
+    let pct_col = if is_macos {
+        // Capacity is index 4 on macOS (with -h), or detect dynamically
+        header_parts.iter().position(|&h| h == "Capacity")
+    } else {
+        header_parts.iter().position(|&h| h == "Use%")
+    };
+    // Mounted on is always the last column(s)
+    let mount_col = if is_macos {
+        header_parts
+            .iter()
+            .position(|&h| h == "Mounted")
+            .unwrap_or(8)
+    } else {
+        header_parts
+            .iter()
+            .position(|&h| h == "Mounted")
+            .unwrap_or(5)
+    };
+
     let mut real_disks: Vec<String> = Vec::new();
     let mut virtual_count: usize = 0;
 
@@ -182,15 +208,14 @@ fn filter_df_output(output: &str) -> String {
             continue;
         }
 
-        // Format: Filesystem Size Used Avail Use% Mounted
         let parts: Vec<&str> = trimmed.split_whitespace().collect();
         if parts.len() >= 6 {
             let fs = parts[0];
-            let size = parts[1];
-            let used = parts[2];
-            let avail = parts[3];
-            let use_pct = parts[4];
-            let mount = parts[5..].join(" ");
+            let size = parts.get(1).unwrap_or(&"-");
+            let used = parts.get(2).unwrap_or(&"-");
+            let avail = parts.get(3).unwrap_or(&"-");
+            let use_pct = pct_col.and_then(|i| parts.get(i)).unwrap_or(&"0%");
+            let mount = parts[mount_col..].join(" ");
 
             let pct_num: u32 = use_pct.trim_end_matches('%').parse().unwrap_or(0);
             let warning = if pct_num >= 90 {
@@ -202,8 +227,8 @@ fn filter_df_output(output: &str) -> String {
             };
 
             real_disks.push(format!(
-                "  {} {} ({} used, {} free){} on {}",
-                fs, size, used, avail, warning, mount
+                "  {} {} ({} used, {} free, {}){} on {}",
+                fs, size, used, avail, use_pct, warning, mount
             ));
         } else {
             real_disks.push(format!("  {}", trimmed));
@@ -405,6 +430,28 @@ overlay        466G  364G  102G  78% /var/lib/docker/overlay2/ghi789/merged
             "Expected ≥30% savings, got {:.1}%",
             savings
         );
+    }
+
+    #[test]
+    fn test_filter_df_macos() {
+        let output = "\
+Filesystem        Size    Used   Avail Capacity iused ifree %iused  Mounted on
+/dev/disk3s3s1   1,8Ti    15Gi   843Gi     2%    453k  4,3G    0%   /
+devfs            213Ki   213Ki     0Bi   100%     736     0  100%   /dev
+/dev/disk3s6     1,8Ti    27Gi   843Gi     4%      27  8,8G    0%   /System/Volumes/VM
+/dev/disk3s1     1,8Ti   953Gi   843Gi    93%   3,8M  8,8G    0%   /System/Volumes/Data";
+
+        let result = filter_df_output(output);
+        assert!(
+            result.contains("3 real filesystem(s)"),
+            "result: {}",
+            result
+        );
+        assert!(result.contains("1 virtual hidden"), "result: {}", result);
+        assert!(result.contains("2%"), "should show Capacity percentage");
+        assert!(result.contains("93%"), "should show high usage");
+        assert!(result.contains("❗"), "93% should trigger critical warning");
+        assert!(!result.contains("devfs"), "should hide devfs");
     }
 
     // ── parse_size_for_sort tests ─────────────────────
