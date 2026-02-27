@@ -202,3 +202,65 @@ fn is_interesting_var(key: &str) -> bool {
     let patterns = ["HOME", "USER", "LANG", "LC_", "TZ", "PWD", "OLDPWD"];
     patterns.iter().any(|p| key.to_uppercase().starts_with(p))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_mask_value_short() {
+        assert_eq!(mask_value("abc"), "****");
+    }
+
+    #[test]
+    fn test_mask_value_long() {
+        let result = mask_value("secret123key");
+        assert_eq!(result, "se****ey");
+    }
+
+    #[test]
+    fn test_is_lang_var() {
+        assert!(
+            is_lang_var("RUSTUP_HOME"),
+            "RUSTUP_HOME should be a lang var"
+        );
+        assert!(is_lang_var("CARGO_HOME"), "CARGO_HOME should be a lang var");
+        assert!(is_lang_var("NODE_ENV"), "NODE_ENV should be a lang var");
+        assert!(!is_lang_var("HOME"), "HOME alone should not be a lang var");
+    }
+
+    #[test]
+    fn test_is_cloud_var() {
+        assert!(
+            is_cloud_var("AWS_REGION"),
+            "AWS_REGION should be a cloud var"
+        );
+        assert!(
+            is_cloud_var("DOCKER_HOST"),
+            "DOCKER_HOST should be a cloud var"
+        );
+        assert!(!is_cloud_var("EDITOR"), "EDITOR should not be a cloud var");
+    }
+
+    #[test]
+    fn test_is_tool_var() {
+        assert!(is_tool_var("EDITOR"), "EDITOR should be a tool var");
+        assert!(
+            is_tool_var("GIT_AUTHOR_NAME"),
+            "GIT_AUTHOR_NAME should be a tool var"
+        );
+        assert!(
+            !is_tool_var("AWS_REGION"),
+            "AWS_REGION should not be a tool var"
+        );
+    }
+
+    #[test]
+    fn test_get_sensitive_patterns() {
+        let patterns = get_sensitive_patterns();
+        assert!(patterns.contains("key"), "Should contain 'key'");
+        assert!(patterns.contains("secret"), "Should contain 'secret'");
+        assert!(patterns.contains("password"), "Should contain 'password'");
+        assert!(patterns.contains("token"), "Should contain 'token'");
+    }
+}

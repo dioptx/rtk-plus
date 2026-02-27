@@ -238,4 +238,58 @@ Route (app)                    Size     First Load JS
         );
         assert_eq!(extract_time("No time here"), None);
     }
+
+    #[test]
+    fn test_filter_next_build_empty() {
+        let result = filter_next_build("");
+        assert!(
+            result.contains("Next.js Build"),
+            "Empty output should still produce header"
+        );
+        assert!(
+            result.contains("Errors: 0"),
+            "Empty output should show 0 errors"
+        );
+        assert!(
+            result.contains("Warnings: 0"),
+            "Empty output should show 0 warnings"
+        );
+    }
+
+    #[test]
+    fn test_filter_next_build_already_cached() {
+        let output = "Cache hit, build already optimized\nReady\n";
+        let result = filter_next_build(output);
+        assert!(
+            result.contains("Already built") || result.contains("cache"),
+            "Output with 'already optimized' should indicate cache usage"
+        );
+    }
+
+    #[test]
+    fn test_filter_next_build_with_errors() {
+        let output = "\
+            Error: Module not found: 'react'\n\
+            Error: Cannot resolve './missing'\n\
+            Warning: Large bundle detected\n";
+        let result = filter_next_build(output);
+        assert!(
+            result.contains("Errors: 2"),
+            "Should count 2 error lines, got: {}",
+            result
+        );
+        assert!(
+            result.contains("Warnings: 1"),
+            "Should count 1 warning line, got: {}",
+            result
+        );
+    }
+
+    #[test]
+    fn test_extract_time_various() {
+        assert_eq!(extract_time("Built in 10s"), Some("10s".to_string()));
+        assert_eq!(extract_time("Compiled in 34.2s"), Some("34.2s".to_string()));
+        assert_eq!(extract_time("Done in 500ms"), Some("500ms".to_string()));
+        assert_eq!(extract_time("No time value"), None);
+    }
 }

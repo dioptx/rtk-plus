@@ -170,4 +170,108 @@ fn main() {{
         // We don't actually run it because it would hang waiting for stdin
         // Compile-time verification that the function exists with correct signature
     }
+
+    #[test]
+    fn test_format_with_line_numbers_two_lines() {
+        let input = "hello\nworld";
+        let output = format_with_line_numbers(input);
+        assert!(
+            output.contains("1 │ hello"),
+            "Expected '1 │ hello' in output: {}",
+            output
+        );
+        assert!(
+            output.contains("2 │ world"),
+            "Expected '2 │ world' in output: {}",
+            output
+        );
+    }
+
+    #[test]
+    fn test_format_with_line_numbers_single_line() {
+        let input = "line";
+        let output = format_with_line_numbers(input);
+        assert!(
+            output.contains("1 │ line"),
+            "Expected '1 │ line' in output: {}",
+            output
+        );
+    }
+
+    #[test]
+    fn test_format_with_line_numbers_empty_string() {
+        let input = "";
+        let output = format_with_line_numbers(input);
+        assert!(
+            output.is_empty(),
+            "Expected empty output for empty input, got: {:?}",
+            output
+        );
+    }
+
+    #[test]
+    fn test_read_aggressive_filter_removes_comments() -> Result<()> {
+        let mut file = NamedTempFile::with_suffix(".rs")?;
+        writeln!(
+            file,
+            r#"// This comment should be removed
+// Another comment
+fn main() {{
+    let x = 1;
+    let y = 2;
+    println!("{{}}", x + y);
+}}"#
+        )?;
+
+        // Read with aggressive filter and capture output via the filter directly
+        let content = fs::read_to_string(file.path())?;
+        let lang = Language::Rust;
+        let filter_strategy = filter::get_filter(FilterLevel::Aggressive);
+        let filtered = filter_strategy.filter(&content, &lang);
+
+        assert!(
+            !filtered.contains("This comment should be removed"),
+            "Aggressive filter should remove comments, got: {}",
+            filtered
+        );
+        assert!(
+            !filtered.contains("Another comment"),
+            "Aggressive filter should remove comments, got: {}",
+            filtered
+        );
+        assert!(
+            filtered.contains("fn main()"),
+            "Aggressive filter should keep function signatures, got: {}",
+            filtered
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn test_read_with_line_numbers() -> Result<()> {
+        let mut file = NamedTempFile::with_suffix(".txt")?;
+        writeln!(file, "first line")?;
+        writeln!(file, "second line")?;
+        writeln!(file, "third line")?;
+
+        let content = fs::read_to_string(file.path())?;
+        let output = format_with_line_numbers(&content);
+
+        assert!(
+            output.contains("1 │ first line"),
+            "Expected '1 │ first line' in output: {}",
+            output
+        );
+        assert!(
+            output.contains("2 │ second line"),
+            "Expected '2 │ second line' in output: {}",
+            output
+        );
+        assert!(
+            output.contains("3 │ third line"),
+            "Expected '3 │ third line' in output: {}",
+            output
+        );
+        Ok(())
+    }
 }

@@ -125,3 +125,188 @@ pub fn show_config() -> Result<()> {
 
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_config_default() {
+        let config = Config::default();
+
+        // TrackingConfig defaults
+        assert!(config.tracking.enabled);
+        assert_eq!(config.tracking.history_days, 90);
+
+        // DisplayConfig defaults
+        assert!(config.display.colors);
+        assert!(config.display.emoji);
+        assert_eq!(config.display.max_width, 120);
+    }
+
+    #[test]
+    fn test_tracking_config_default() {
+        let tracking = TrackingConfig::default();
+
+        assert!(tracking.enabled);
+        assert_eq!(tracking.history_days, 90);
+        assert!(tracking.database_path.is_none());
+    }
+
+    #[test]
+    fn test_display_config_default() {
+        let display = DisplayConfig::default();
+
+        assert!(display.colors);
+        assert!(display.emoji);
+        assert_eq!(display.max_width, 120);
+    }
+
+    #[test]
+    fn test_filter_config_default() {
+        let filter = FilterConfig::default();
+
+        assert!(
+            filter.ignore_dirs.contains(&".git".to_string()),
+            "ignore_dirs should contain .git"
+        );
+        assert!(
+            filter.ignore_dirs.contains(&"node_modules".to_string()),
+            "ignore_dirs should contain node_modules"
+        );
+        assert!(
+            filter.ignore_dirs.contains(&"target".to_string()),
+            "ignore_dirs should contain target"
+        );
+
+        assert!(
+            filter.ignore_files.contains(&"*.lock".to_string()),
+            "ignore_files should contain *.lock"
+        );
+    }
+
+    #[test]
+    fn test_config_serialization_roundtrip() {
+        let config = Config::default();
+
+        let toml_str =
+            toml::to_string_pretty(&config).expect("Failed to serialize default config to TOML");
+        let deserialized: Config =
+            toml::from_str(&toml_str).expect("Failed to deserialize config from TOML");
+
+        // Tracking
+        assert_eq!(deserialized.tracking.enabled, config.tracking.enabled);
+        assert_eq!(
+            deserialized.tracking.history_days,
+            config.tracking.history_days
+        );
+        assert_eq!(
+            deserialized.tracking.database_path,
+            config.tracking.database_path
+        );
+
+        // Display
+        assert_eq!(deserialized.display.colors, config.display.colors);
+        assert_eq!(deserialized.display.emoji, config.display.emoji);
+        assert_eq!(deserialized.display.max_width, config.display.max_width);
+
+        // Filters
+        assert_eq!(deserialized.filters.ignore_dirs, config.filters.ignore_dirs);
+        assert_eq!(
+            deserialized.filters.ignore_files,
+            config.filters.ignore_files
+        );
+    }
+
+    #[test]
+    fn test_config_deserialization_from_toml_string() {
+        let toml_input = r#"
+[tracking]
+enabled = false
+history_days = 30
+
+[display]
+colors = false
+emoji = false
+max_width = 80
+
+[filters]
+ignore_dirs = [".git", "dist"]
+ignore_files = ["*.log"]
+"#;
+
+        let config: Config = toml::from_str(toml_input).expect("Failed to deserialize TOML string");
+
+        assert!(!config.tracking.enabled);
+        assert_eq!(config.tracking.history_days, 30);
+        assert!(config.tracking.database_path.is_none());
+
+        assert!(!config.display.colors);
+        assert!(!config.display.emoji);
+        assert_eq!(config.display.max_width, 80);
+
+        assert_eq!(config.filters.ignore_dirs, vec![".git", "dist"]);
+        assert_eq!(config.filters.ignore_files, vec!["*.log"]);
+    }
+
+    #[test]
+    fn test_config_with_custom_database_path() {
+        let toml_input = r#"
+[tracking]
+enabled = true
+history_days = 60
+database_path = "/tmp/custom/rtk.db"
+
+[display]
+colors = true
+emoji = true
+max_width = 120
+
+[filters]
+ignore_dirs = [".git"]
+ignore_files = []
+"#;
+
+        let config: Config =
+            toml::from_str(toml_input).expect("Failed to deserialize TOML with custom db path");
+
+        assert_eq!(
+            config.tracking.database_path,
+            Some(PathBuf::from("/tmp/custom/rtk.db"))
+        );
+
+        // Roundtrip: serialize back and verify database_path is present
+        let serialized =
+            toml::to_string_pretty(&config).expect("Failed to serialize config with db path");
+        assert!(
+            serialized.contains("database_path"),
+            "Serialized TOML should contain database_path when set"
+        );
+        assert!(
+            serialized.contains("/tmp/custom/rtk.db"),
+            "Serialized TOML should contain the custom database path value"
+        );
+
+        // Deserialize again and verify
+        let roundtripped: Config =
+            toml::from_str(&serialized).expect("Failed to roundtrip config with db path");
+        assert_eq!(
+            roundtripped.tracking.database_path,
+            Some(PathBuf::from("/tmp/custom/rtk.db"))
+        );
+    }
+
+    #[test]
+    fn test_default_config_omits_database_path() {
+        let config = Config::default();
+
+        let serialized =
+            toml::to_string_pretty(&config).expect("Failed to serialize default config");
+
+        // database_path is None, and skip_serializing_if means it should be absent
+        assert!(
+            !serialized.contains("database_path"),
+            "Default config TOML should not contain database_path (it is None and skip_serializing_if)"
+        );
+    }
+}

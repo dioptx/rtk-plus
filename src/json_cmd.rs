@@ -163,4 +163,50 @@ mod tests {
         assert!(schema.contains("items"));
         assert!(schema.contains("(3)"));
     }
+
+    #[test]
+    fn test_filter_json_string_simple() {
+        let result = filter_json_string(r#"{"name":"test"}"#, 5).unwrap();
+        assert!(result.contains("name"), "Should contain key 'name'");
+        assert!(result.contains("string"), "Should show type as 'string'");
+    }
+
+    #[test]
+    fn test_filter_json_nested_object() {
+        let input = r#"{"user": {"profile": {"age": 30}}}"#;
+        let result = filter_json_string(input, 5).unwrap();
+        assert!(result.contains("user"), "Should contain outer key 'user'");
+        assert!(
+            result.contains("profile"),
+            "Should contain nested key 'profile'"
+        );
+        assert!(result.contains("age"), "Should contain nested key 'age'");
+        assert!(result.contains("int"), "Should show age type as 'int'");
+    }
+
+    #[test]
+    fn test_filter_json_url_detection() {
+        let input = r#"{"homepage": "https://example.com"}"#;
+        let result = filter_json_string(input, 5).unwrap();
+        assert!(
+            result.contains("url"),
+            "Strings starting with 'http' should be shown as 'url'"
+        );
+    }
+
+    #[test]
+    fn test_filter_json_max_depth() {
+        let input = r#"{"a": {"b": {"c": {"d": 1}}}}"#;
+        let result = filter_json_string(input, 1).unwrap();
+        assert!(
+            result.contains("..."),
+            "Depth=1 should limit output with '...'"
+        );
+    }
+
+    #[test]
+    fn test_filter_json_empty_object() {
+        let result = filter_json_string("{}", 5).unwrap();
+        assert_eq!(result, "{}");
+    }
 }

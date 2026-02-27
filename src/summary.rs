@@ -295,3 +295,112 @@ fn extract_number(text: &str, after: &str) -> Option<usize> {
         .and_then(|c| c.get(1))
         .and_then(|m| m.as_str().parse().ok())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_detect_output_type_test() {
+        let output_type = detect_output_type("some output", "cargo test");
+        assert!(
+            matches!(output_type, OutputType::TestResults),
+            "Command containing 'test' should detect as TestResults"
+        );
+    }
+
+    #[test]
+    fn test_detect_output_type_build() {
+        let output_type = detect_output_type("some output", "cargo build");
+        assert!(
+            matches!(output_type, OutputType::BuildOutput),
+            "Command containing 'build' should detect as BuildOutput"
+        );
+    }
+
+    #[test]
+    fn test_detect_output_type_json() {
+        let output_type = detect_output_type(r#"{"key": "value"}"#, "some command");
+        assert!(
+            matches!(output_type, OutputType::JsonOutput),
+            "Output starting with '{{' should detect as JsonOutput"
+        );
+    }
+
+    #[test]
+    fn test_summarize_output_success() {
+        let result = summarize_output("all good", "echo hello", true);
+        assert!(
+            result.contains("\u{2705}"),
+            "Successful command should show checkmark"
+        );
+        assert!(
+            result.contains("echo hello"),
+            "Should contain the command name"
+        );
+    }
+
+    #[test]
+    fn test_summarize_output_failure() {
+        let result = summarize_output("something broke", "bad command", false);
+        assert!(
+            result.contains("\u{274c}"),
+            "Failed command should show cross mark"
+        );
+    }
+
+    #[test]
+    fn test_summarize_tests() {
+        let output = "test result: 10 passed, 2 failed, 1 ignored";
+        let mut result = Vec::new();
+        summarize_tests(output, &mut result);
+        let joined = result.join("\n");
+        assert!(
+            joined.contains("10 passed"),
+            "Should extract 10 passed from output"
+        );
+        assert!(
+            joined.contains("2 failed"),
+            "Should extract 2 failed from output"
+        );
+    }
+
+    #[test]
+    fn test_summarize_build() {
+        let output = "\
+            Compiling rtk v0.1.0\n\
+            Compiling serde v1.0.0\n\
+            Compiling anyhow v1.0.0\n";
+        let mut result = Vec::new();
+        summarize_build(output, &mut result);
+        let joined = result.join("\n");
+        assert!(
+            joined.contains("3 crates/files compiled"),
+            "Should count 3 compiling lines, got: {}",
+            joined
+        );
+        assert!(
+            joined.contains("Build successful"),
+            "Should indicate build success when no errors"
+        );
+    }
+
+    #[test]
+    fn test_extract_number() {
+        assert_eq!(
+            extract_number("10 passed", "passed"),
+            Some(10),
+            "Should extract 10 from '10 passed'"
+        );
+        assert_eq!(
+            extract_number("0 failed", "failed"),
+            Some(0),
+            "Should extract 0 from '0 failed'"
+        );
+        assert_eq!(
+            extract_number("no numbers here", "passed"),
+            None,
+            "Should return None when no number found"
+        );
+    }
+}

@@ -1,5 +1,5 @@
 use crate::display_helpers::{format_duration, print_period_table};
-use crate::tracking::{CommandStats, DayStats, MonthStats, Tracker, WeekStats};
+use crate::tracking::{CommandStats, DayCommandStats, DayStats, MonthStats, Tracker, WeekStats};
 use crate::utils::format_tokens;
 use anyhow::{Context, Result};
 use colored::Colorize; // added: terminal colors
@@ -385,6 +385,8 @@ struct ExportData {
     #[serde(skip_serializing_if = "Option::is_none")]
     daily: Option<Vec<DayStats>>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    daily_by_command: Option<Vec<DayCommandStats>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     weekly: Option<Vec<WeekStats>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     monthly: Option<Vec<MonthStats>>,
@@ -426,6 +428,11 @@ fn export_json(
         },
         daily: if all || daily {
             Some(tracker.get_all_days()?)
+        } else {
+            None
+        },
+        daily_by_command: if all || daily {
+            Some(tracker.get_daily_by_command()?)
         } else {
             None
         },
@@ -522,4 +529,283 @@ fn export_csv(
     }
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // ── truncate_for_column ──
+
+    #[test]
+    fn truncate_normal_text_within_width() {
+        // Text shorter than width should be left-padded to width
+        let result = truncate_for_column("hello", 10);
+        assert_eq!(result, "hello     ");
+        assert_eq!(result.len(), 10);
+    }
+
+    #[test]
+    fn truncate_exact_width() {
+        let result = truncate_for_column("hello", 5);
+        assert_eq!(result, "hello");
+    }
+
+    #[test]
+    fn truncate_longer_text() {
+        // Text longer than width gets truncated with "..."
+        let result = truncate_for_column("hello world", 8);
+        assert_eq!(result, "hello...");
+        assert_eq!(result.len(), 8);
+    }
+
+    #[test]
+    fn truncate_width_zero() {
+        let result = truncate_for_column("hello", 0);
+        assert_eq!(result, "");
+    }
+
+    #[test]
+    fn truncate_width_1() {
+        // width <= 3: just take first `width` chars, no ellipsis
+        let result = truncate_for_column("hello", 1);
+        assert_eq!(result, "h");
+    }
+
+    #[test]
+    fn truncate_width_2() {
+        let result = truncate_for_column("hello", 2);
+        assert_eq!(result, "he");
+    }
+
+    #[test]
+    fn truncate_width_3() {
+        let result = truncate_for_column("hello", 3);
+        assert_eq!(result, "hel");
+    }
+
+    #[test]
+    fn truncate_width_4_long_text() {
+        // width=4, text longer: take 1 char + "..."
+        let result = truncate_for_column("hello", 4);
+        assert_eq!(result, "h...");
+    }
+
+    #[test]
+    fn truncate_empty_text() {
+        // Empty text with width > 0 should pad to width
+        let result = truncate_for_column("", 5);
+        assert_eq!(result, "     ");
+    }
+
+    #[test]
+    fn truncate_unicode_chars() {
+        // Unicode: each char counts as 1 for char_count
+        // "日本語テスト" = 6 chars > 4, width=4 > 3, so take(1) + "..."
+        let result = truncate_for_column("日本語テスト", 4);
+        assert_eq!(result, "日...");
+    }
+
+    #[test]
+    fn truncate_unicode_fits() {
+        // 3 unicode chars, width=5 -> char_count(3) <= 5, left-pad with format!
+        let result = truncate_for_column("日本語", 5);
+        // format! pads by byte-width so check starts_with instead of exact match
+        assert!(result.starts_with("日本語"));
+        // The padding adds spaces based on format width (byte-counting), so total
+        // byte length may differ, but the content is correct
+    }
+
+    // ── mini_bar ──
+
+    #[test]
+    fn mini_bar_max_zero() {
+        let result = mini_bar(50, 0, 10);
+        assert_eq!(result, "");
+    }
+
+    #[test]
+    fn mini_bar_width_zero() {
+        let result = mini_bar(50, 100, 0);
+        assert_eq!(result, "");
+    }
+
+    #[test]
+    fn mini_bar_full() {
+        // value == max => all filled
+        // In non-TTY (cargo test), returns plain bar without color
+        let result = mini_bar(100, 100, 10);
+        assert_eq!(result, "██████████");
+    }
+
+    #[test]
+    fn mini_bar_empty() {
+        // value == 0 => all empty
+        let result = mini_bar(0, 100, 10);
+        assert_eq!(result, "░░░░░░░░░░");
+    }
+
+    #[test]
+    fn mini_bar_half() {
+        // 50/100 * 10 = 5.0, round = 5
+        let result = mini_bar(50, 100, 10);
+        assert_eq!(result, "█████░░░░░");
+    }
+
+    #[test]
+    fn mini_bar_partial_rounding() {
+        // 1/3 * 10 = 3.33, round = 3
+        let result = mini_bar(1, 3, 10);
+        assert_eq!(result, "███░░░░░░░");
+    }
+
+    #[test]
+    fn mini_bar_value_exceeds_max() {
+        // value > max: filled is clamped to width via .min(width)
+        let result = mini_bar(200, 100, 10);
+        assert_eq!(result, "██████████");
+    }
+
+    #[test]
+    fn mini_bar_width_1_full() {
+        let result = mini_bar(100, 100, 1);
+        assert_eq!(result, "█");
+    }
+
+    #[test]
+    fn mini_bar_width_1_empty() {
+        let result = mini_bar(0, 100, 1);
+        assert_eq!(result, "░");
+    }
+
+    // ── print_ascii_graph ──
+
+    #[test]
+    fn print_ascii_graph_empty_data() {
+        // Should not panic and produce no output (early return)
+        print_ascii_graph(&[]);
+    }
+
+    #[test]
+    fn print_ascii_graph_single_entry() {
+        // Single entry with full-length date: date[5..10] extracts "02-27"
+        let data = vec![("2026-02-27".to_string(), 1000usize)];
+        print_ascii_graph(&data);
+    }
+
+    #[test]
+    fn print_ascii_graph_multiple_entries() {
+        let data = vec![
+            ("2026-02-25".to_string(), 500),
+            ("2026-02-26".to_string(), 1000),
+            ("2026-02-27".to_string(), 250),
+        ];
+        print_ascii_graph(&data);
+    }
+
+    #[test]
+    fn print_ascii_graph_short_date() {
+        // Date shorter than 10 chars: uses full date string as-is
+        let data = vec![("Feb27".to_string(), 100)];
+        print_ascii_graph(&data);
+    }
+
+    #[test]
+    fn print_ascii_graph_zero_values() {
+        // All zeros: max_val=0 via unwrap_or(1), so bar_len=0 for each entry
+        let data = vec![("2026-02-25".to_string(), 0), ("2026-02-26".to_string(), 0)];
+        print_ascii_graph(&data);
+    }
+
+    // ── colorize_pct_cell (non-TTY path) ──
+
+    #[test]
+    fn colorize_pct_high() {
+        // In non-TTY (cargo test), returns padded string unchanged
+        let padded = " 85.0%";
+        let result = colorize_pct_cell(85.0, padded);
+        assert_eq!(result, " 85.0%");
+    }
+
+    #[test]
+    fn colorize_pct_mid() {
+        let padded = " 55.0%";
+        let result = colorize_pct_cell(55.0, padded);
+        assert_eq!(result, " 55.0%");
+    }
+
+    #[test]
+    fn colorize_pct_low() {
+        let padded = " 20.0%";
+        let result = colorize_pct_cell(20.0, padded);
+        assert_eq!(result, " 20.0%");
+    }
+
+    #[test]
+    fn colorize_pct_boundary_70() {
+        // Exactly 70.0 -> high tier (>= 70)
+        let padded = " 70.0%";
+        let result = colorize_pct_cell(70.0, padded);
+        assert_eq!(result, " 70.0%");
+    }
+
+    #[test]
+    fn colorize_pct_boundary_40() {
+        // Exactly 40.0 -> mid tier (>= 40)
+        let padded = " 40.0%";
+        let result = colorize_pct_cell(40.0, padded);
+        assert_eq!(result, " 40.0%");
+    }
+
+    #[test]
+    fn colorize_pct_zero() {
+        let padded = "  0.0%";
+        let result = colorize_pct_cell(0.0, padded);
+        assert_eq!(result, "  0.0%");
+    }
+
+    // ── styled (non-TTY path) ──
+
+    #[test]
+    fn styled_strong_non_tty() {
+        // In non-TTY (cargo test), returns plain text regardless of `strong`
+        let result = styled("Hello World", true);
+        assert_eq!(result, "Hello World");
+    }
+
+    #[test]
+    fn styled_not_strong_non_tty() {
+        let result = styled("Hello World", false);
+        assert_eq!(result, "Hello World");
+    }
+
+    #[test]
+    fn styled_empty_string() {
+        let result = styled("", true);
+        assert_eq!(result, "");
+    }
+
+    // ── style_command_cell (non-TTY path) ──
+
+    #[test]
+    fn style_command_cell_non_tty() {
+        let result = style_command_cell("git log");
+        assert_eq!(result, "git log");
+    }
+
+    // ── print_kpi (smoke test) ──
+
+    #[test]
+    fn print_kpi_does_not_panic() {
+        print_kpi("label", "value".to_string());
+    }
+
+    // ── print_efficiency_meter (smoke test) ──
+
+    #[test]
+    fn print_efficiency_meter_does_not_panic() {
+        print_efficiency_meter(75.0);
+        print_efficiency_meter(0.0);
+        print_efficiency_meter(100.0);
+    }
 }

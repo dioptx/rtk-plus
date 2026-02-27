@@ -245,4 +245,123 @@ mod tests {
         // Should not panic even with very long multi-byte messages
         assert!(result.contains("ERRORS"));
     }
+
+    #[test]
+    fn test_analyze_logs_empty() {
+        let result = analyze_logs("");
+        assert!(
+            result.contains("0 errors"),
+            "Empty input should have 0 errors"
+        );
+        assert!(
+            result.contains("0 warnings"),
+            "Empty input should have 0 warnings"
+        );
+        assert!(
+            result.contains("0 info"),
+            "Empty input should have 0 info messages"
+        );
+    }
+
+    #[test]
+    fn test_analyze_logs_dedup() {
+        let logs = "ERROR: disk full\nERROR: disk full\nERROR: disk full\n";
+        let result = analyze_logs(logs);
+        assert!(
+            result.contains("×3"),
+            "Three duplicate errors should show count as x3"
+        );
+    }
+
+    #[test]
+    fn test_analyze_logs_warnings_only() {
+        let logs = "WARN: low memory\nWARN: high cpu\n";
+        let result = analyze_logs(logs);
+        assert!(result.contains("0 errors"), "Should have 0 errors");
+        assert!(result.contains("2 warnings"), "Should count 2 warnings");
+        assert!(
+            result.contains("WARNINGS"),
+            "Should display WARNINGS section"
+        );
+        assert!(
+            !result.contains("ERRORS"),
+            "Should not display ERRORS section when there are none"
+        );
+    }
+
+    #[test]
+    fn test_analyze_logs_mixed() {
+        let logs = "\
+            ERROR: connection failed\n\
+            WARN: retrying\n\
+            INFO: connected\n\
+            ERROR: timeout\n\
+            INFO: data received\n";
+        let result = analyze_logs(logs);
+        assert!(result.contains("2 errors"), "Should count 2 errors");
+        assert!(result.contains("1 warnings"), "Should count 1 warning");
+        assert!(result.contains("2 info"), "Should count 2 info messages");
+    }
+
+    #[test]
+    fn test_normalize_log_line() {
+        let timestamp_re =
+            Regex::new(r"^\d{4}[-/]\d{2}[-/]\d{2}[T ]\d{2}:\d{2}:\d{2}[.,]?\d*\s*").unwrap();
+        let uuid_re = Regex::new(
+            r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}",
+        )
+        .unwrap();
+        let hex_re = Regex::new(r"0x[0-9a-fA-F]+").unwrap();
+        let num_re = Regex::new(r"\b\d{4,}\b").unwrap();
+        let path_re = Regex::new(r"/[\w./\-]+").unwrap();
+
+        // Timestamps stripped
+        let line = "2024-01-01 10:00:00 ERROR: something";
+        let normalized =
+            normalize_log_line(line, &timestamp_re, &uuid_re, &hex_re, &num_re, &path_re);
+        assert!(
+            !normalized.contains("2024-01-01"),
+            "Timestamps should be stripped"
+        );
+        assert!(
+            normalized.contains("ERROR"),
+            "Message content should remain"
+        );
+
+        // UUIDs replaced
+        let line = "Request 550e8400-e29b-41d4-a716-446655440000 failed";
+        let normalized =
+            normalize_log_line(line, &timestamp_re, &uuid_re, &hex_re, &num_re, &path_re);
+        assert!(
+            normalized.contains("<UUID>"),
+            "UUIDs should be replaced with <UUID>"
+        );
+
+        // Hex values replaced
+        let line = "Address 0xDEADBEEF";
+        let normalized =
+            normalize_log_line(line, &timestamp_re, &uuid_re, &hex_re, &num_re, &path_re);
+        assert!(
+            normalized.contains("<HEX>"),
+            "Hex values should be replaced with <HEX>"
+        );
+
+        // Large numbers replaced
+        let line = "Processed 123456 records";
+        let normalized =
+            normalize_log_line(line, &timestamp_re, &uuid_re, &hex_re, &num_re, &path_re);
+        assert!(
+            normalized.contains("<NUM>"),
+            "Large numbers should be replaced with <NUM>"
+        );
+
+        // Paths replaced
+        let line = "Loading /usr/local/config.json";
+        let normalized =
+            normalize_log_line(line, &timestamp_re, &uuid_re, &hex_re, &num_re, &path_re);
+        assert!(
+            normalized.contains("<PATH>"),
+            "Paths should be replaced with <PATH>"
+        );
+    }
 }

@@ -174,6 +174,21 @@ pub struct WeekStats {
     pub avg_time_ms: u64,
 }
 
+/// Per-command per-day statistics for stacked dashboard charts.
+///
+/// Serializable to JSON for the dashboard "Daily Savings by Command" chart.
+#[derive(Debug, Serialize)]
+pub struct DayCommandStats {
+    /// ISO date (YYYY-MM-DD)
+    pub date: String,
+    /// Normalized command name (e.g., "rtk git", "rtk ls")
+    pub command: String,
+    /// Number of executions that day
+    pub count: usize,
+    /// Total tokens saved that day for this command
+    pub saved_tokens: usize,
+}
+
 /// Per-command aggregated statistics for JSON export.
 ///
 /// Serializable to JSON for the dashboard "Top Commands by Savings" section.
@@ -430,6 +445,88 @@ impl Tracker {
                 },
             )
             .collect())
+    }
+
+    /// Get per-command per-day token savings for the top 10 commands.
+    ///
+    /// Normalizes command names to base form (e.g., "rtk curl -s http://..." → "rtk curl")
+    /// for cleaner chart grouping. Returns data sorted by date ASC.
+    pub fn get_daily_by_command(&self) -> Result<Vec<DayCommandStats>> {
+        // First, find top 10 base commands by total savings
+        let mut top_stmt = self.conn.prepare(
+            "SELECT
+                CASE
+                    WHEN rtk_cmd LIKE 'rtk git %' THEN 'rtk git'
+                    WHEN rtk_cmd LIKE 'rtk cargo %' THEN 'rtk cargo'
+                    WHEN rtk_cmd LIKE 'rtk npm %' THEN 'rtk npm'
+                    WHEN rtk_cmd LIKE 'rtk curl %' THEN 'rtk curl'
+                    WHEN rtk_cmd LIKE 'rtk pip %' THEN 'rtk pip'
+                    WHEN rtk_cmd LIKE 'rtk go %' THEN 'rtk go'
+                    WHEN rtk_cmd LIKE 'rtk docker %' THEN 'rtk docker'
+                    ELSE CASE
+                        WHEN INSTR(rtk_cmd, ' ') > 0 AND INSTR(SUBSTR(rtk_cmd, INSTR(rtk_cmd, ' ') + 1), ' ') > 0
+                        THEN SUBSTR(rtk_cmd, 1, INSTR(rtk_cmd, ' ') + INSTR(SUBSTR(rtk_cmd, INSTR(rtk_cmd, ' ') + 1), ' ') - 1)
+                        ELSE rtk_cmd
+                    END
+                END as base_cmd,
+                SUM(saved_tokens) as total
+             FROM commands
+             GROUP BY base_cmd
+             ORDER BY total DESC
+             LIMIT 10",
+        )?;
+        let top_cmds: Vec<String> = top_stmt
+            .query_map([], |row| row.get::<_, String>(0))?
+            .filter_map(|r| r.ok())
+            .collect();
+
+        if top_cmds.is_empty() {
+            return Ok(vec![]);
+        }
+
+        // Now get daily breakdown for those commands
+        let placeholders: String = top_cmds.iter().map(|_| "?").collect::<Vec<_>>().join(",");
+        let sql = format!(
+            "SELECT
+                DATE(timestamp) as date,
+                CASE
+                    WHEN rtk_cmd LIKE 'rtk git %' THEN 'rtk git'
+                    WHEN rtk_cmd LIKE 'rtk cargo %' THEN 'rtk cargo'
+                    WHEN rtk_cmd LIKE 'rtk npm %' THEN 'rtk npm'
+                    WHEN rtk_cmd LIKE 'rtk curl %' THEN 'rtk curl'
+                    WHEN rtk_cmd LIKE 'rtk pip %' THEN 'rtk pip'
+                    WHEN rtk_cmd LIKE 'rtk go %' THEN 'rtk go'
+                    WHEN rtk_cmd LIKE 'rtk docker %' THEN 'rtk docker'
+                    ELSE CASE
+                        WHEN INSTR(rtk_cmd, ' ') > 0 AND INSTR(SUBSTR(rtk_cmd, INSTR(rtk_cmd, ' ') + 1), ' ') > 0
+                        THEN SUBSTR(rtk_cmd, 1, INSTR(rtk_cmd, ' ') + INSTR(SUBSTR(rtk_cmd, INSTR(rtk_cmd, ' ') + 1), ' ') - 1)
+                        ELSE rtk_cmd
+                    END
+                END as base_cmd,
+                COUNT(*) as cnt,
+                SUM(saved_tokens) as saved
+             FROM commands
+             GROUP BY date, base_cmd
+             HAVING base_cmd IN ({})
+             ORDER BY date ASC, saved DESC",
+            placeholders
+        );
+
+        let mut stmt = self.conn.prepare(&sql)?;
+        let params: Vec<&dyn rusqlite::types::ToSql> = top_cmds
+            .iter()
+            .map(|s| s as &dyn rusqlite::types::ToSql)
+            .collect();
+        let rows = stmt.query_map(params.as_slice(), |row| {
+            Ok(DayCommandStats {
+                date: row.get(0)?,
+                command: row.get(1)?,
+                count: row.get::<_, i64>(2)? as usize,
+                saved_tokens: row.get::<_, i64>(3)? as usize,
+            })
+        })?;
+
+        Ok(rows.collect::<Result<Vec<_>, _>>()?)
     }
 
     fn get_by_command(&self) -> Result<Vec<(String, usize, usize, f64, u64)>> {

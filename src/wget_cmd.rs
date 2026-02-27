@@ -258,3 +258,66 @@ fn truncate_line(line: &str, max: usize) -> String {
         format!("{}...", t)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_format_size_bytes() {
+        assert_eq!(format_size(500), "500B");
+    }
+
+    #[test]
+    fn test_format_size_kb() {
+        assert_eq!(format_size(1500), "1.5KB");
+    }
+
+    #[test]
+    fn test_format_size_mb() {
+        assert_eq!(format_size(1_500_000), "1.4MB");
+    }
+
+    #[test]
+    fn test_format_size_zero() {
+        assert_eq!(format_size(0), "?");
+    }
+
+    #[test]
+    fn test_compact_url_short() {
+        let result = compact_url("https://example.com/page");
+        assert_eq!(
+            result, "example.com/page",
+            "Short URL should be returned without protocol"
+        );
+    }
+
+    #[test]
+    fn test_compact_url_long() {
+        let long_url =
+            "https://example.com/very/long/path/to/some/deeply/nested/resource/file.json?query=1";
+        let result = compact_url(long_url);
+        assert!(
+            result.contains("..."),
+            "Long URL should be truncated with '...'"
+        );
+        assert!(
+            result.len() < long_url.len(),
+            "Compacted URL should be shorter than original"
+        );
+    }
+
+    #[test]
+    fn test_parse_error_404() {
+        let stderr = "HTTP request sent, awaiting response... 404 Not Found";
+        let result = parse_error(stderr, "");
+        assert_eq!(result, "404 Not Found");
+    }
+
+    #[test]
+    fn test_parse_error_dns() {
+        let stderr = "wget: unable to resolve host address 'nonexistent.example.com'";
+        let result = parse_error(stderr, "");
+        assert_eq!(result, "DNS lookup failed");
+    }
+}

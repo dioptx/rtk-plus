@@ -266,3 +266,148 @@ fn summarize_gomod_str(path: &Path) -> Result<String> {
     }
     Ok(out)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Write;
+    use tempfile::TempDir;
+
+    #[test]
+    fn test_summarize_cargo_str() {
+        let dir = TempDir::new().unwrap();
+        let cargo_path = dir.path().join("Cargo.toml");
+        let mut file = fs::File::create(&cargo_path).unwrap();
+        write!(
+            file,
+            r#"[package]
+name = "myapp"
+version = "0.1.0"
+
+[dependencies]
+serde = "1.0"
+anyhow = "1.0"
+
+[dev-dependencies]
+tempfile = "3.0"
+"#
+        )
+        .unwrap();
+
+        let output = summarize_cargo_str(&cargo_path).unwrap();
+        assert!(
+            output.contains("Dependencies (2)"),
+            "Expected 'Dependencies (2)' in output: {}",
+            output
+        );
+        assert!(
+            output.contains("Dev (1)"),
+            "Expected 'Dev (1)' in output: {}",
+            output
+        );
+        assert!(output.contains("serde (1.0)"));
+        assert!(output.contains("anyhow (1.0)"));
+        assert!(output.contains("tempfile (3.0)"));
+    }
+
+    #[test]
+    fn test_summarize_package_json_str() {
+        let dir = TempDir::new().unwrap();
+        let pkg_path = dir.path().join("package.json");
+        fs::write(
+            &pkg_path,
+            r#"{"name":"test","version":"1.0.0","dependencies":{"react":"^18.0"},"devDependencies":{"jest":"^29.0","typescript":"^5.0"}}"#,
+        )
+        .unwrap();
+
+        let output = summarize_package_json_str(&pkg_path).unwrap();
+        assert!(
+            output.contains("test @ 1.0.0"),
+            "Expected 'test @ 1.0.0' in output: {}",
+            output
+        );
+        assert!(
+            output.contains("Dependencies (1)"),
+            "Expected 'Dependencies (1)' in output: {}",
+            output
+        );
+        assert!(
+            output.contains("Dev Dependencies (2)"),
+            "Expected 'Dev Dependencies (2)' in output: {}",
+            output
+        );
+    }
+
+    #[test]
+    fn test_summarize_requirements_str() {
+        let dir = TempDir::new().unwrap();
+        let req_path = dir.path().join("requirements.txt");
+        fs::write(
+            &req_path,
+            "flask>=2.0\nrequests==2.28\n# comment\n\nnumpy\n",
+        )
+        .unwrap();
+
+        let output = summarize_requirements_str(&req_path).unwrap();
+        assert!(
+            output.contains("Packages (3)"),
+            "Expected 'Packages (3)' in output: {}",
+            output
+        );
+        assert!(output.contains("flask>=2.0"));
+        assert!(output.contains("requests==2.28"));
+        assert!(output.contains("numpy"));
+    }
+
+    #[test]
+    fn test_summarize_gomod_str() {
+        let dir = TempDir::new().unwrap();
+        let gomod_path = dir.path().join("go.mod");
+        fs::write(
+            &gomod_path,
+            "module example.com/myapp\ngo 1.21\nrequire (\n\tgithub.com/gin-gonic/gin v1.9.0\n\tgolang.org/x/tools v0.16.0\n)\n",
+        )
+        .unwrap();
+
+        let output = summarize_gomod_str(&gomod_path).unwrap();
+        assert!(
+            output.contains("example.com/myapp (go 1.21)"),
+            "Expected 'example.com/myapp (go 1.21)' in output: {}",
+            output
+        );
+        assert!(
+            output.contains("Dependencies (2)"),
+            "Expected 'Dependencies (2)' in output: {}",
+            output
+        );
+        assert!(output.contains("github.com/gin-gonic/gin v1.9.0"));
+        assert!(output.contains("golang.org/x/tools v0.16.0"));
+    }
+
+    #[test]
+    fn test_summarize_pyproject_str() {
+        let dir = TempDir::new().unwrap();
+        let pyproject_path = dir.path().join("pyproject.toml");
+        fs::write(
+            &pyproject_path,
+            r#"[project]
+name = "myapp"
+version = "0.1.0"
+dependencies = [
+    "flask>=2.0",
+    "requests",
+]
+"#,
+        )
+        .unwrap();
+
+        let output = summarize_pyproject_str(&pyproject_path).unwrap();
+        assert!(
+            output.contains("Dependencies (2)"),
+            "Expected 'Dependencies (2)' in output: {}",
+            output
+        );
+        assert!(output.contains("flask>=2.0"));
+        assert!(output.contains("requests"));
+    }
+}
