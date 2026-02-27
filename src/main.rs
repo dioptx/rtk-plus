@@ -1,3 +1,4 @@
+mod bq_cmd;
 mod cargo_cmd;
 mod cc_economics;
 mod ccusage;
@@ -27,6 +28,7 @@ mod lint_cmd;
 mod local_llm;
 mod log_cmd;
 mod ls;
+mod lsof_cmd;
 mod make_cmd;
 mod next_cmd;
 mod npm_cmd;
@@ -41,6 +43,7 @@ mod pytest_cmd;
 mod read;
 mod ruff_cmd;
 mod runner;
+mod sqlite3_cmd;
 mod summary;
 mod tee;
 mod tracking;
@@ -571,6 +574,30 @@ enum Commands {
         /// Show entries from last N days (0 = all time)
         #[arg(short, long, default_value = "7")]
         since: u64,
+    },
+
+    /// SQLite3 queries with compact output (strip padding, truncate rows)
+    #[command(disable_help_flag = true)]
+    Sqlite3 {
+        /// sqlite3 arguments (db file, query, flags)
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+        args: Vec<String>,
+    },
+
+    /// lsof with compact output (strip columns, group by state)
+    #[command(disable_help_flag = true)]
+    Lsof {
+        /// lsof arguments (e.g., -i :3000, -i -P -n)
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+        args: Vec<String>,
+    },
+
+    /// BigQuery CLI with compact output (strip borders, truncate rows)
+    #[command(disable_help_flag = true)]
+    Bq {
+        /// bq arguments (e.g., query --use_legacy_sql=false "SELECT ...")
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+        args: Vec<String>,
     },
 }
 
@@ -1490,6 +1517,18 @@ fn main() -> Result<()> {
 
         Commands::HookAudit { since } => {
             hook_audit_cmd::run(since, cli.verbose)?;
+        }
+
+        Commands::Sqlite3 { args } => {
+            sqlite3_cmd::run(&args, cli.verbose)?;
+        }
+
+        Commands::Lsof { args } => {
+            lsof_cmd::run(&args, cli.verbose)?;
+        }
+
+        Commands::Bq { args } => {
+            bq_cmd::run(&args, cli.verbose)?;
         }
 
         Commands::Proxy { args } => {
