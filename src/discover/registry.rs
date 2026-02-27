@@ -49,11 +49,11 @@ pub fn category_avg_tokens(category: &str, subcmd: &str) -> usize {
 
 // Patterns ordered to match RTK_RULES indices exactly.
 const PATTERNS: &[&str] = &[
-    r"^git\s+(status|log|diff|show|add|commit|push|pull|branch|fetch|stash|worktree)",
+    r"^git\s+(status|log|diff|show|add|commit|push|pull|branch|fetch|stash|worktree|checkout|remote|merge|rebase|cherry-pick|tag|reset|revert|rev-parse|ls-files)",
     r"^gh\s+(pr|issue|run|repo|api)",
     r"^cargo\s+(build|test|clippy|check|fmt)",
     r"^pnpm\s+(list|ls|outdated|install)",
-    r"^npm\s+(run|exec)",
+    r"^npm\s+(run|exec|test|start|build|ls|list|outdated|install|i|ci|audit|view|show)",
     r"^npx\s+",
     r"^(cat|head|tail)\s+",
     r"^(rg|grep)\s+",
@@ -70,6 +70,32 @@ const PATTERNS: &[&str] = &[
     r"^kubectl\s+(get|logs)",
     r"^curl\s+",
     r"^wget\s+",
+    // New patterns: commands RTK supports but discover couldn't classify
+    r"^pytest(\s|$)",
+    r"^python3?\s+-m\s+pytest(\s|$)",
+    r"^pip[0-9.]*\s+(list|outdated|install|show)",
+    r"^uv\s+(run\s+pytest|pip\s+)",
+    r"^ruff\s+(check|format)",
+    r"^go\s+(test|build|vet)",
+    r"^golangci-lint(\s|$)",
+    r"^make(\s|$)",
+    r"^sqlite3(\s|$)",
+    r"^lsof(\s|$)",
+    r"^ps(\s|$)",
+    r"^du(\s|$)",
+    r"^df(\s|$)",
+    r"^tree(\s|$)",
+    r"^diff\s+",
+    r"^(bat|less|more)\s+",
+    r"^bq\s+query",
+    r"^jq\s+",
+    r"^docker\s+compose\s+(up|down|build|restart|exec|run|pull)",
+    r"^docker\s+exec\s+",
+    r"^npm\s+test(\s|$)",
+    r"^(pnpm|yarn|bun)\s+test(\s|$)",
+    r"^cargo\s+(install|nextest)",
+    r"^pgrep(\s|$)",
+    r"^pkill(\s|$)",
 ];
 
 const RULES: &[RtkRule] = &[
@@ -225,6 +251,190 @@ const RULES: &[RtkRule] = &[
         subcmd_savings: &[],
         subcmd_status: &[],
     },
+    // New rules matching new patterns above
+    RtkRule {
+        rtk_cmd: "rtk pytest",
+        category: "Tests",
+        savings_pct: 90.0,
+        subcmd_savings: &[],
+        subcmd_status: &[],
+    },
+    RtkRule {
+        rtk_cmd: "rtk pytest",
+        category: "Tests",
+        savings_pct: 90.0,
+        subcmd_savings: &[],
+        subcmd_status: &[],
+    },
+    RtkRule {
+        rtk_cmd: "rtk pip",
+        category: "PackageManager",
+        savings_pct: 75.0,
+        subcmd_savings: &[],
+        subcmd_status: &[],
+    },
+    RtkRule {
+        rtk_cmd: "rtk pip",
+        category: "PackageManager",
+        savings_pct: 75.0,
+        subcmd_savings: &[],
+        subcmd_status: &[],
+    },
+    RtkRule {
+        rtk_cmd: "rtk ruff",
+        category: "Build",
+        savings_pct: 80.0,
+        subcmd_savings: &[],
+        subcmd_status: &[],
+    },
+    RtkRule {
+        rtk_cmd: "rtk go",
+        category: "Build",
+        savings_pct: 80.0,
+        subcmd_savings: &[("test", 90.0)],
+        subcmd_status: &[],
+    },
+    RtkRule {
+        rtk_cmd: "rtk golangci-lint",
+        category: "Build",
+        savings_pct: 85.0,
+        subcmd_savings: &[],
+        subcmd_status: &[],
+    },
+    RtkRule {
+        rtk_cmd: "rtk make",
+        category: "Build",
+        savings_pct: 70.0,
+        subcmd_savings: &[],
+        subcmd_status: &[],
+    },
+    RtkRule {
+        rtk_cmd: "rtk sqlite3",
+        category: "Infra",
+        savings_pct: 70.0,
+        subcmd_savings: &[],
+        subcmd_status: &[],
+    },
+    RtkRule {
+        rtk_cmd: "rtk lsof",
+        category: "Infra",
+        savings_pct: 80.0,
+        subcmd_savings: &[],
+        subcmd_status: &[],
+    },
+    RtkRule {
+        rtk_cmd: "rtk ps",
+        category: "Infra",
+        savings_pct: 80.0,
+        subcmd_savings: &[],
+        subcmd_status: &[],
+    },
+    RtkRule {
+        rtk_cmd: "rtk du",
+        category: "Infra",
+        savings_pct: 70.0,
+        subcmd_savings: &[],
+        subcmd_status: &[],
+    },
+    RtkRule {
+        rtk_cmd: "rtk df",
+        category: "Infra",
+        savings_pct: 70.0,
+        subcmd_savings: &[],
+        subcmd_status: &[],
+    },
+    RtkRule {
+        rtk_cmd: "rtk tree",
+        category: "Files",
+        savings_pct: 65.0,
+        subcmd_savings: &[],
+        subcmd_status: &[],
+    },
+    RtkRule {
+        rtk_cmd: "rtk diff",
+        category: "Files",
+        savings_pct: 70.0,
+        subcmd_savings: &[],
+        subcmd_status: &[],
+    },
+    RtkRule {
+        rtk_cmd: "rtk read",
+        category: "Files",
+        savings_pct: 60.0,
+        subcmd_savings: &[],
+        subcmd_status: &[],
+    },
+    RtkRule {
+        rtk_cmd: "rtk bq",
+        category: "Infra",
+        savings_pct: 75.0,
+        subcmd_savings: &[],
+        subcmd_status: &[],
+    },
+    // jq → rtk json
+    RtkRule {
+        rtk_cmd: "rtk json",
+        category: "Files",
+        savings_pct: 60.0,
+        subcmd_savings: &[],
+        subcmd_status: &[],
+    },
+    // docker compose subcommands
+    RtkRule {
+        rtk_cmd: "rtk docker",
+        category: "Infra",
+        savings_pct: 85.0,
+        subcmd_savings: &[("logs", 85.0), ("build", 80.0)],
+        subcmd_status: &[],
+    },
+    // docker exec
+    RtkRule {
+        rtk_cmd: "rtk docker",
+        category: "Infra",
+        savings_pct: 70.0,
+        subcmd_savings: &[],
+        subcmd_status: &[("exec", super::report::RtkStatus::Passthrough)],
+    },
+    // npm test
+    RtkRule {
+        rtk_cmd: "rtk test",
+        category: "Tests",
+        savings_pct: 90.0,
+        subcmd_savings: &[],
+        subcmd_status: &[],
+    },
+    // pnpm/yarn/bun test
+    RtkRule {
+        rtk_cmd: "rtk test",
+        category: "Tests",
+        savings_pct: 90.0,
+        subcmd_savings: &[],
+        subcmd_status: &[],
+    },
+    // cargo install/nextest
+    RtkRule {
+        rtk_cmd: "rtk cargo",
+        category: "Cargo",
+        savings_pct: 80.0,
+        subcmd_savings: &[("nextest", 90.0)],
+        subcmd_status: &[("install", super::report::RtkStatus::Passthrough)],
+    },
+    // pgrep
+    RtkRule {
+        rtk_cmd: "rtk ps",
+        category: "Infra",
+        savings_pct: 60.0,
+        subcmd_savings: &[],
+        subcmd_status: &[],
+    },
+    // pkill
+    RtkRule {
+        rtk_cmd: "rtk ps",
+        category: "Infra",
+        savings_pct: 60.0,
+        subcmd_savings: &[],
+        subcmd_status: &[],
+    },
 ];
 
 /// Commands to ignore (shell builtins, trivial, already rtk).
@@ -292,6 +502,7 @@ lazy_static! {
         .collect();
     static ref ENV_PREFIX: Regex =
         Regex::new(r"^(?:sudo\s+|env\s+|[A-Z_][A-Z0-9_]*=[^\s]*\s+)+").unwrap();
+    static ref PATH_PREFIX: Regex = Regex::new(r"^(?:\./|\.\./)?[^\s]*/").unwrap();
 }
 
 /// Classify a single (already-split) command.
@@ -360,6 +571,46 @@ pub fn classify_command(cmd: &str) -> Classification {
             status,
         }
     } else {
+        // Try path-stripped version (e.g. .venv/bin/python -> python)
+        if let Some(m) = PATH_PREFIX.find(cmd_clean) {
+            let basename = &cmd_clean[m.end()..];
+            if !basename.is_empty() && !basename.starts_with(char::is_whitespace) {
+                let base_matches: Vec<usize> = REGEX_SET.matches(basename).into_iter().collect();
+                if let Some(&idx) = base_matches.last() {
+                    let rule = &RULES[idx];
+                    let (savings, status) = if let Some(caps) = COMPILED[idx].captures(basename) {
+                        if let Some(sub) = caps.get(1) {
+                            let subcmd = sub.as_str();
+                            let status = rule
+                                .subcmd_status
+                                .iter()
+                                .find(|(s, _)| *s == subcmd)
+                                .map(|(_, st)| *st)
+                                .unwrap_or(super::report::RtkStatus::Existing);
+                            let savings = rule
+                                .subcmd_savings
+                                .iter()
+                                .find(|(s, _)| *s == subcmd)
+                                .map(|(_, pct)| *pct)
+                                .unwrap_or(rule.savings_pct);
+                            (savings, status)
+                        } else {
+                            (rule.savings_pct, super::report::RtkStatus::Existing)
+                        }
+                    } else {
+                        (rule.savings_pct, super::report::RtkStatus::Existing)
+                    };
+
+                    return Classification::Supported {
+                        rtk_equivalent: rule.rtk_cmd,
+                        category: rule.category,
+                        estimated_savings_pct: savings,
+                        status,
+                    };
+                }
+            }
+        }
+
         // Extract base command for unsupported
         let base = extract_base_command(cmd_clean);
         if base.is_empty() {
@@ -675,7 +926,9 @@ mod tests {
     fn test_registry_covers_all_cargo_subcommands() {
         // Verify that every CargoCommand variant (Build, Test, Clippy, Check, Fmt)
         // except Other has a matching pattern in the registry
-        for subcmd in ["build", "test", "clippy", "check", "fmt"] {
+        for subcmd in [
+            "build", "test", "clippy", "check", "fmt", "install", "nextest",
+        ] {
             let cmd = format!("cargo {subcmd}");
             match classify_command(&cmd) {
                 Classification::Supported { .. } => {}
@@ -688,8 +941,28 @@ mod tests {
     fn test_registry_covers_all_git_subcommands() {
         // Verify that every GitCommand subcommand has a matching pattern
         for subcmd in [
-            "status", "log", "diff", "show", "add", "commit", "push", "pull", "branch", "fetch",
-            "stash", "worktree",
+            "status",
+            "log",
+            "diff",
+            "show",
+            "add",
+            "commit",
+            "push",
+            "pull",
+            "branch",
+            "fetch",
+            "stash",
+            "worktree",
+            "checkout",
+            "remote",
+            "merge",
+            "rebase",
+            "cherry-pick",
+            "tag",
+            "reset",
+            "revert",
+            "rev-parse",
+            "ls-files",
         ] {
             let cmd = format!("git {subcmd}");
             match classify_command(&cmd) {
@@ -697,6 +970,386 @@ mod tests {
                 other => panic!("git {subcmd} should be Supported, got {other:?}"),
             }
         }
+    }
+
+    // --- New pattern tests ---
+
+    #[test]
+    fn test_classify_pytest_bare() {
+        assert_eq!(
+            classify_command("pytest tests/"),
+            Classification::Supported {
+                rtk_equivalent: "rtk pytest",
+                category: "Tests",
+                estimated_savings_pct: 90.0,
+                status: RtkStatus::Existing,
+            }
+        );
+    }
+
+    #[test]
+    fn test_classify_python_m_pytest() {
+        assert_eq!(
+            classify_command("python3 -m pytest tests/ -v"),
+            Classification::Supported {
+                rtk_equivalent: "rtk pytest",
+                category: "Tests",
+                estimated_savings_pct: 90.0,
+                status: RtkStatus::Existing,
+            }
+        );
+    }
+
+    #[test]
+    fn test_classify_pip3_install() {
+        assert_eq!(
+            classify_command("pip3 install foo"),
+            Classification::Supported {
+                rtk_equivalent: "rtk pip",
+                category: "PackageManager",
+                estimated_savings_pct: 75.0,
+                status: RtkStatus::Existing,
+            }
+        );
+    }
+
+    #[test]
+    fn test_classify_pip3_13_list() {
+        assert_eq!(
+            classify_command("pip3.13 list"),
+            Classification::Supported {
+                rtk_equivalent: "rtk pip",
+                category: "PackageManager",
+                estimated_savings_pct: 75.0,
+                status: RtkStatus::Existing,
+            }
+        );
+    }
+
+    #[test]
+    fn test_classify_ruff_check() {
+        assert_eq!(
+            classify_command("ruff check src/"),
+            Classification::Supported {
+                rtk_equivalent: "rtk ruff",
+                category: "Build",
+                estimated_savings_pct: 80.0,
+                status: RtkStatus::Existing,
+            }
+        );
+    }
+
+    #[test]
+    fn test_classify_go_test() {
+        assert_eq!(
+            classify_command("go test ./..."),
+            Classification::Supported {
+                rtk_equivalent: "rtk go",
+                category: "Build",
+                estimated_savings_pct: 90.0,
+                status: RtkStatus::Existing,
+            }
+        );
+    }
+
+    #[test]
+    fn test_classify_sqlite3() {
+        assert_eq!(
+            classify_command("sqlite3 db.sqlite"),
+            Classification::Supported {
+                rtk_equivalent: "rtk sqlite3",
+                category: "Infra",
+                estimated_savings_pct: 70.0,
+                status: RtkStatus::Existing,
+            }
+        );
+    }
+
+    #[test]
+    fn test_classify_lsof() {
+        assert_eq!(
+            classify_command("lsof -i :8080"),
+            Classification::Supported {
+                rtk_equivalent: "rtk lsof",
+                category: "Infra",
+                estimated_savings_pct: 80.0,
+                status: RtkStatus::Existing,
+            }
+        );
+    }
+
+    #[test]
+    fn test_classify_make() {
+        assert_eq!(
+            classify_command("make build"),
+            Classification::Supported {
+                rtk_equivalent: "rtk make",
+                category: "Build",
+                estimated_savings_pct: 70.0,
+                status: RtkStatus::Existing,
+            }
+        );
+    }
+
+    #[test]
+    fn test_classify_bq_query() {
+        assert_eq!(
+            classify_command("bq query --use_legacy_sql=false 'SELECT 1'"),
+            Classification::Supported {
+                rtk_equivalent: "rtk bq",
+                category: "Infra",
+                estimated_savings_pct: 75.0,
+                status: RtkStatus::Existing,
+            }
+        );
+    }
+
+    #[test]
+    fn test_classify_diff() {
+        assert_eq!(
+            classify_command("diff a.txt b.txt"),
+            Classification::Supported {
+                rtk_equivalent: "rtk diff",
+                category: "Files",
+                estimated_savings_pct: 70.0,
+                status: RtkStatus::Existing,
+            }
+        );
+    }
+
+    #[test]
+    fn test_classify_tree() {
+        assert_eq!(
+            classify_command("tree src/"),
+            Classification::Supported {
+                rtk_equivalent: "rtk tree",
+                category: "Files",
+                estimated_savings_pct: 65.0,
+                status: RtkStatus::Existing,
+            }
+        );
+    }
+
+    // --- Path-stripping tests ---
+
+    #[test]
+    fn test_classify_venv_python_pytest() {
+        assert_eq!(
+            classify_command(".venv/bin/python -m pytest tests/"),
+            Classification::Supported {
+                rtk_equivalent: "rtk pytest",
+                category: "Tests",
+                estimated_savings_pct: 90.0,
+                status: RtkStatus::Existing,
+            }
+        );
+    }
+
+    #[test]
+    fn test_classify_full_path_pytest() {
+        assert_eq!(
+            classify_command("/usr/local/bin/pytest tests/ -v"),
+            Classification::Supported {
+                rtk_equivalent: "rtk pytest",
+                category: "Tests",
+                estimated_savings_pct: 90.0,
+                status: RtkStatus::Existing,
+            }
+        );
+    }
+
+    #[test]
+    fn test_classify_venv_pip() {
+        assert_eq!(
+            classify_command(".venv/bin/pip install requests"),
+            Classification::Supported {
+                rtk_equivalent: "rtk pip",
+                category: "PackageManager",
+                estimated_savings_pct: 75.0,
+                status: RtkStatus::Existing,
+            }
+        );
+    }
+
+    #[test]
+    fn test_classify_deploy_script_no_match() {
+        // ./deploy.sh should NOT match — no rule for "deploy.sh"
+        match classify_command("./deploy.sh") {
+            Classification::Unsupported { base_command } => {
+                assert_eq!(base_command, "./deploy.sh");
+            }
+            other => panic!("expected Unsupported for ./deploy.sh, got {:?}", other),
+        }
+    }
+
+    // --- Round 2: extended patterns ---
+
+    #[test]
+    fn test_classify_git_checkout() {
+        assert_eq!(
+            classify_command("git checkout main"),
+            Classification::Supported {
+                rtk_equivalent: "rtk git",
+                category: "Git",
+                estimated_savings_pct: 70.0,
+                status: RtkStatus::Existing,
+            }
+        );
+    }
+
+    #[test]
+    fn test_classify_git_remote() {
+        assert_eq!(
+            classify_command("git remote -v"),
+            Classification::Supported {
+                rtk_equivalent: "rtk git",
+                category: "Git",
+                estimated_savings_pct: 70.0,
+                status: RtkStatus::Existing,
+            }
+        );
+    }
+
+    #[test]
+    fn test_classify_npm_test() {
+        assert_eq!(
+            classify_command("npm test"),
+            Classification::Supported {
+                rtk_equivalent: "rtk test",
+                category: "Tests",
+                estimated_savings_pct: 90.0,
+                status: RtkStatus::Existing,
+            }
+        );
+    }
+
+    #[test]
+    fn test_classify_npm_install() {
+        assert_eq!(
+            classify_command("npm install express"),
+            Classification::Supported {
+                rtk_equivalent: "rtk npm",
+                category: "PackageManager",
+                estimated_savings_pct: 70.0,
+                status: RtkStatus::Existing,
+            }
+        );
+    }
+
+    #[test]
+    fn test_classify_npm_view() {
+        assert_eq!(
+            classify_command("npm view @dioptx/mcp-atom-of-thoughts"),
+            Classification::Supported {
+                rtk_equivalent: "rtk npm",
+                category: "PackageManager",
+                estimated_savings_pct: 70.0,
+                status: RtkStatus::Existing,
+            }
+        );
+    }
+
+    #[test]
+    fn test_classify_jq() {
+        assert_eq!(
+            classify_command("jq '.hooks | keys' settings.json"),
+            Classification::Supported {
+                rtk_equivalent: "rtk json",
+                category: "Files",
+                estimated_savings_pct: 60.0,
+                status: RtkStatus::Existing,
+            }
+        );
+    }
+
+    #[test]
+    fn test_classify_docker_compose_up() {
+        assert_eq!(
+            classify_command("docker compose up -d"),
+            Classification::Supported {
+                rtk_equivalent: "rtk docker",
+                category: "Infra",
+                estimated_savings_pct: 85.0,
+                status: RtkStatus::Existing,
+            }
+        );
+    }
+
+    #[test]
+    fn test_classify_docker_exec() {
+        match classify_command("docker exec mycontainer npx test") {
+            Classification::Supported {
+                rtk_equivalent: "rtk docker",
+                category: "Infra",
+                ..
+            } => {}
+            other => panic!("expected Supported docker, got {:?}", other),
+        }
+    }
+
+    #[test]
+    fn test_classify_pgrep() {
+        assert_eq!(
+            classify_command("pgrep -f cognee"),
+            Classification::Supported {
+                rtk_equivalent: "rtk ps",
+                category: "Infra",
+                estimated_savings_pct: 60.0,
+                status: RtkStatus::Existing,
+            }
+        );
+    }
+
+    #[test]
+    fn test_classify_cargo_nextest() {
+        assert_eq!(
+            classify_command("cargo nextest run"),
+            Classification::Supported {
+                rtk_equivalent: "rtk cargo",
+                category: "Cargo",
+                estimated_savings_pct: 90.0,
+                status: RtkStatus::Existing,
+            }
+        );
+    }
+
+    #[test]
+    fn test_classify_node_modules_vitest() {
+        assert_eq!(
+            classify_command("./node_modules/.bin/vitest run"),
+            Classification::Supported {
+                rtk_equivalent: "rtk vitest",
+                category: "Tests",
+                estimated_savings_pct: 99.0,
+                status: RtkStatus::Existing,
+            }
+        );
+    }
+
+    #[test]
+    fn test_classify_node_modules_tsc() {
+        assert_eq!(
+            classify_command("./node_modules/.bin/tsc --noEmit"),
+            Classification::Supported {
+                rtk_equivalent: "rtk tsc",
+                category: "Build",
+                estimated_savings_pct: 83.0,
+                status: RtkStatus::Existing,
+            }
+        );
+    }
+
+    #[test]
+    fn test_classify_usr_bin_git() {
+        assert_eq!(
+            classify_command("/usr/bin/git diff --name-status"),
+            Classification::Supported {
+                rtk_equivalent: "rtk git",
+                category: "Git",
+                estimated_savings_pct: 80.0,
+                status: RtkStatus::Existing,
+            }
+        );
     }
 
     #[test]

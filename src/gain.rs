@@ -1,5 +1,5 @@
 use crate::display_helpers::{format_duration, print_period_table};
-use crate::tracking::{DayStats, MonthStats, Tracker, WeekStats};
+use crate::tracking::{CommandStats, DayStats, MonthStats, Tracker, WeekStats};
 use crate::utils::format_tokens;
 use anyhow::{Context, Result};
 use colored::Colorize; // added: terminal colors
@@ -388,6 +388,8 @@ struct ExportData {
     weekly: Option<Vec<WeekStats>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     monthly: Option<Vec<MonthStats>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    top_commands: Option<Vec<CommandStats>>,
 }
 
 #[derive(Serialize)]
@@ -434,6 +436,11 @@ fn export_json(
         },
         monthly: if all || monthly {
             Some(tracker.get_by_month()?)
+        } else {
+            None
+        },
+        top_commands: if all {
+            Some(tracker.get_top_commands()?)
         } else {
             None
         },

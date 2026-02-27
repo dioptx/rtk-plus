@@ -29,6 +29,28 @@
   .loader button:hover { opacity: 0.9; }
   .trend-up { color: var(--green); }
   .trend-down { color: #ef4444; }
+
+  /* Top Commands table */
+  .top-commands { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-top: 24px; }
+  .top-commands h2 { font-size: 1rem; font-weight: 600; margin-bottom: 16px; }
+  .top-commands table { width: 100%; border-collapse: collapse; }
+  .top-commands th { text-align: left; font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+  .top-commands th:nth-child(n+3) { text-align: right; }
+  .top-commands td { padding: 10px 12px; border-bottom: 1px solid var(--border); font-size: 0.875rem; }
+  .top-commands td:nth-child(n+3) { text-align: right; font-variant-numeric: tabular-nums; }
+  .top-commands tr.cmd-row { cursor: pointer; transition: background 0.15s; }
+  .top-commands tr.cmd-row:hover { background: rgba(255,255,255,0.03); }
+  .top-commands .rank { color: var(--muted); font-size: 0.75rem; }
+  .top-commands .cmd-name { font-family: 'SF Mono', 'Fira Code', monospace; font-weight: 500; color: #7dd3fc; }
+  .savings-bar { display: inline-block; height: 6px; border-radius: 3px; background: var(--green); vertical-align: middle; margin-right: 6px; }
+  .example-row { display: none; }
+  .example-row.open { display: table-row; }
+  .example-row td { padding: 0 12px 16px 12px; }
+  .example-content { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding-top: 8px; }
+  .example-box { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+  .example-box h4 { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px; }
+  .example-box pre { font-size: 0.75rem; color: var(--text); white-space: pre-wrap; word-break: break-all; line-height: 1.5; margin: 0; }
+  @media (max-width: 640px) { .example-content { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -57,6 +79,12 @@
       <h2>Daily Commands</h2>
       <canvas id="commandsChart"></canvas>
     </div>
+  </div>
+  <div class="top-commands" id="top-commands" style="display:none;">
+    <h2>Top Commands by Savings</h2>
+    <table><thead><tr>
+      <th>#</th><th>Command</th><th>Count</th><th>Tokens Saved</th><th>Avg Savings</th><th>Avg Time</th>
+    </tr></thead><tbody id="top-commands-body"></tbody></table>
   </div>
 </div>
 
@@ -189,6 +217,9 @@ function render(data) {
     }
   });
 
+  // Top commands table
+  renderTopCommands(data.top_commands);
+
   // Daily commands bar chart
   new Chart(document.getElementById('commandsChart'), {
     type: 'bar',
@@ -211,6 +242,105 @@ function render(data) {
       }
     }
   });
+}
+
+const EXAMPLES = {
+  'rtk git log': {
+    before: 'commit 3a7f2b1c9d8e4f5a6b7c8d9e0f1a2b3c4d5e6f7a\nAuthor: Jane Dev <jane@example.com>\nDate:   Thu Feb 27 14:32:10 2026 +0000\n\n    refactor: extract validation into shared module\n\n    Moved duplicate validation logic from three controllers\n    into a shared validation utility. Updated all callers.\n\ncommit 8b4e2a1d6c3f7e9a0b5d8c2f1a4e7b3d6c9f0a2e\nAuthor: Bob Smith <bob@example.com>\nDate:   Wed Feb 26 09:15:43 2026 +0000\n\n    fix: handle null response in API client\n...',
+    after: '3a7f2b1 refactor: extract validation into shared module\n8b4e2a1 fix: handle null response in API client\n...\ngit log: 10 commits'
+  },
+  'rtk cargo test': {
+    before: '   Compiling rtk v0.22.2\n    Finished test target(s) in 4.82s\n     Running unittests src/main.rs\n\nrunning 50 tests\ntest filter::tests::test_empty ... ok\ntest filter::tests::test_rust_comments ... ok\ntest filter::tests::test_python_docstring ... ok\ntest git::tests::test_log_format ... ok\n... (46 more)\n\ntest result: ok. 50 passed; 0 failed; 0 ignored',
+    after: '50 passed, 0 failed\ncargo test: ok (4.8s)'
+  },
+  'rtk sqlite3': {
+    before: '1|Alice|Engineering|95000\n2|Bob|Marketing|87000\n3|Carol|Engineering|102000\n4|Dave|Sales|78000\n5|Eve|Engineering|99000\n... (95 more rows)',
+    after: '1|Alice|Engineering|95000\n2|Bob|Marketing|87000\n...\nsqlite3: 100 rows x 4 cols'
+  },
+  'rtk git status': {
+    before: 'On branch main\nYour branch is up to date with \'origin/main\'.\n\nChanges to be committed:\n  (use "git restore --staged <file>..." to unstage)\n\tnew file:   src/new_module.rs\n\nChanges not staged for commit:\n  (use "git add <file>..." to update what will be committed)\n\tmodified:   src/main.rs\n\tmodified:   Cargo.toml',
+    after: 'main ↑0 | +1 staged, ~2 modified'
+  },
+  'rtk git diff': {
+    before: 'diff --git a/src/main.rs b/src/main.rs\nindex 3a7f2b1..8b4e2a1 100644\n--- a/src/main.rs\n+++ b/src/main.rs\n@@ -15,7 +15,9 @@ fn main() {\n     let config = Config::load();\n-    let result = run(config);\n+    let result = run(config)\n+        .context("Failed to run main loop")\n+        .map_err(|e| eprintln!("{e:#}"));\n     std::process::exit(result.is_err() as i32);\n }',
+    after: 'src/main.rs | 3+ 1- (error handling)\ngit diff: 1 file, 3 insertions, 1 deletion'
+  },
+  'rtk cargo clippy': {
+    before: '    Checking rtk v0.22.2\nwarning: unused variable: `x`\n --> src/filter.rs:42:9\n  |\n42 |     let x = compute();\n  |         ^ help: if this is intentional, prefix it with an underscore: `_x`\n  |\n  = note: `#[warn(unused_variables)]` on by default\n\nwarning: `rtk` (bin "rtk") generated 1 warning\n    Finished dev target(s) in 1.23s',
+    after: 'src/filter.rs:42 unused variable `x` (unused_variables)\ncargo clippy: 1 warning (1.2s)'
+  },
+  'rtk npm install': {
+    before: 'npm warn deprecated inflight@1.0.6: This module is not supported\nnpm warn deprecated glob@7.2.3: Glob versions prior to v9 are no longer supported\nadded 847 packages, and audited 848 packages in 32s\n\n109 packages are looking for funding\n  run `npm fund` for details\n\n2 moderate severity vulnerabilities\n\nTo address all issues, run:\n  npm audit fix',
+    after: '+847 packages (32s)\n2 vulnerabilities (moderate)\nnpm install: ok'
+  },
+  'rtk ls': {
+    before: 'total 128\ndrwxr-xr-x  15 user  staff   480 Feb 27 10:00 .\ndrwxr-xr-x   5 user  staff   160 Feb 20 08:30 ..\n-rw-r--r--   1 user  staff  2048 Feb 27 09:55 Cargo.toml\n-rw-r--r--   1 user  staff   480 Feb 25 14:20 Cargo.lock\ndrwxr-xr-x   4 user  staff   128 Feb 27 10:00 src\ndrwxr-xr-x   3 user  staff    96 Feb 26 16:40 tests\ndrwxr-xr-x   2 user  staff    64 Feb 24 11:10 scripts\n-rw-r--r--   1 user  staff  8192 Feb 27 08:00 README.md',
+    after: 'src/ tests/ scripts/\nCargo.toml Cargo.lock README.md\nls: 3 dirs, 3 files'
+  },
+  'rtk grep': {
+    before: 'src/main.rs:15:fn main() {\nsrc/main.rs:42:    let result = main_inner();\nsrc/lib.rs:8:pub fn main_inner() -> Result<()> {\nsrc/lib.rs:12:    // Main application logic\nsrc/config.rs:55:    /// Load main configuration\ntests/integration.rs:10:fn test_main() {',
+    after: 'src/main.rs (2 matches)\n  :15 fn main() {\n  :42 let result = main_inner();\nsrc/lib.rs (2 matches)\n  :8  pub fn main_inner()\n  :12 // Main application logic\nsrc/config.rs:55 Load main configuration\ntests/integration.rs:10 test_main()\ngrep: 6 matches in 4 files'
+  },
+  'rtk pip list': {
+    before: 'Package            Version\n------------------ --------\nclick              8.1.7\nflask              3.0.2\njinja2             3.1.3\nmarkupsafe         2.1.5\npip                24.0\nrequests           2.31.0\nsetuptools         69.1.0\nurllib3            2.2.1\nwerkzeug           3.0.1\nwheel              0.42.0',
+    after: '10 packages\nflask 3.0.2, requests 2.31.0, click 8.1.7, ...\npip list: ok'
+  },
+  'rtk log': {
+    before: '2026-02-27T14:32:10 INFO  server started on :8080\n2026-02-27T14:32:11 DEBUG loading config from /etc/app/config.yaml\n2026-02-27T14:32:11 INFO  connected to database\n2026-02-27T14:32:12 DEBUG running migrations\n2026-02-27T14:32:12 INFO  migrations complete (3 applied)\n2026-02-27T14:32:13 WARN  cache miss for key "session:abc"\n2026-02-27T14:32:13 INFO  request GET /api/users 200 12ms\n2026-02-27T14:32:14 INFO  request POST /api/login 200 45ms\n... (200 more lines)',
+    after: 'INFO  ×5  server started, db connected, migrations (3), GET /users, POST /login\nDEBUG ×2  config load, migrations\nWARN  ×1  cache miss\nlog: 208 lines → 3 groups'
+  },
+  'rtk ps': {
+    before: 'USER     PID  %CPU %MEM    VSZ   RSS TTY  STAT START   TIME COMMAND\nroot       1   0.0  0.1 168940 11884 ?    Ss   Feb20   0:15 /sbin/init\nroot       2   0.0  0.0      0     0 ?    S    Feb20   0:00 [kthreadd]\nuser    1234   2.1  1.5 4825432 126532 ?  Sl   10:00   1:23 /usr/bin/node server.js\nuser    1235   0.3  0.8 2541280 68432 ?   Sl   10:00   0:15 /usr/bin/python3 worker.py\n... (150 more lines)',
+    after: 'user  1234  2.1% 126M node server.js\nuser  1235  0.3%  68M python3 worker.py\nps: 152 processes, 2 notable (>0.1% CPU)'
+  },
+  'rtk curl': {
+    before: '{"status":"ok","data":{"users":[{"id":1,"name":"Alice","email":"alice@example.com","role":"admin","created_at":"2026-01-15T10:00:00Z","updated_at":"2026-02-20T14:30:00Z","last_login":"2026-02-27T09:00:00Z","preferences":{"theme":"dark","notifications":true}},{"id":2,"name":"Bob","email":"bob@example.com","role":"user","created_at":"2026-02-01T08:00:00Z","updated_at":"2026-02-25T11:00:00Z","last_login":"2026-02-26T16:00:00Z","preferences":{"theme":"light","notifications":false}}],"total":2,"page":1}}',
+    after: '{status, data: {users: [{id,name,email,role,...}×2], total:2, page:1}}\ncurl: 200 OK, 1 object'
+  }
+};
+
+function renderTopCommands(topCommands) {
+  if (!topCommands || topCommands.length === 0) return;
+  const section = document.getElementById('top-commands');
+  const tbody = document.getElementById('top-commands-body');
+  section.style.display = 'block';
+  const maxSaved = Math.max(...topCommands.map(c => c.total_saved), 1);
+  let html = '';
+  topCommands.forEach((cmd, i) => {
+    const normalized = cmd.command.trim();
+    const key = Object.keys(EXAMPLES).find(k => normalized.startsWith(k) || k.startsWith(normalized));
+    const hasExample = !!key;
+    const toggle = hasExample ? ' onclick="toggleExample(this)"' : '';
+    const cursor = hasExample ? '' : ' style="cursor:default;opacity:0.7;"';
+    html += `<tr class="cmd-row"${toggle}${cursor} data-idx="${i}">`;
+    html += `<td class="rank">${i + 1}</td>`;
+    html += `<td class="cmd-name">${esc(cmd.command)}${hasExample ? ' ▾' : ''}</td>`;
+    html += `<td>${cmd.count.toLocaleString()}</td>`;
+    html += `<td><span class="savings-bar" style="width:${Math.round((cmd.total_saved / maxSaved) * 60)}px"></span>${fmt(cmd.total_saved)}</td>`;
+    html += `<td>${cmd.avg_savings_pct.toFixed(1)}%</td>`;
+    html += `<td>${cmd.avg_time_ms}ms</td>`;
+    html += `</tr>`;
+    if (hasExample && key) {
+      const ex = EXAMPLES[key];
+      html += `<tr class="example-row" id="ex-${i}"><td colspan="6"><div class="example-content">`;
+      html += `<div class="example-box"><h4>Before (raw)</h4><pre>${esc(ex.before)}</pre></div>`;
+      html += `<div class="example-box"><h4>After (rtk)</h4><pre>${esc(ex.after)}</pre></div>`;
+      html += `</div></td></tr>`;
+    }
+  });
+  tbody.innerHTML = html;
+}
+
+function toggleExample(row) {
+  const idx = row.dataset.idx;
+  const exRow = document.getElementById('ex-' + idx);
+  if (exRow) exRow.classList.toggle('open');
+}
+
+function esc(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
 }
 
 function loadFromPaste() {

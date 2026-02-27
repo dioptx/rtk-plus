@@ -174,6 +174,23 @@ pub struct WeekStats {
     pub avg_time_ms: u64,
 }
 
+/// Per-command aggregated statistics for JSON export.
+///
+/// Serializable to JSON for the dashboard "Top Commands by Savings" section.
+#[derive(Debug, Serialize)]
+pub struct CommandStats {
+    /// RTK command name (e.g., "rtk git log")
+    pub command: String,
+    /// Number of times this command was executed
+    pub count: usize,
+    /// Total tokens saved across all executions
+    pub total_saved: usize,
+    /// Average savings percentage
+    pub avg_savings_pct: f64,
+    /// Average execution time in milliseconds
+    pub avg_time_ms: u64,
+}
+
 /// Monthly statistics for token savings and execution metrics.
 ///
 /// Serializable to JSON for export via `rtk gain --monthly --format json`.
@@ -394,6 +411,25 @@ impl Tracker {
             by_command,
             by_day,
         })
+    }
+
+    /// Get top 10 commands ranked by total tokens saved.
+    ///
+    /// Returns [`CommandStats`] structs suitable for JSON serialization.
+    pub fn get_top_commands(&self) -> Result<Vec<CommandStats>> {
+        let rows = self.get_by_command()?;
+        Ok(rows
+            .into_iter()
+            .map(
+                |(command, count, total_saved, avg_savings_pct, avg_time_ms)| CommandStats {
+                    command,
+                    count,
+                    total_saved,
+                    avg_savings_pct,
+                    avg_time_ms,
+                },
+            )
+            .collect())
     }
 
     fn get_by_command(&self) -> Result<Vec<(String, usize, usize, f64, u64)>> {
