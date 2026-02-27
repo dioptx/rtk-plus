@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RTK Token Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<style>
+  :root { --bg: #0f172a; --card: #1e293b; --border: #334155; --text: #e2e8f0; --muted: #94a3b8; --green: #22c55e; --blue: #3b82f6; --amber: #f59e0b; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); padding: 24px; }
+  h1 { font-size: 1.5rem; font-weight: 600; margin-bottom: 4px; }
+  .subtitle { color: var(--muted); font-size: 0.875rem; margin-bottom: 24px; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+  .kpi-label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+  .kpi-value { font-size: 1.75rem; font-weight: 700; }
+  .kpi-value.green { color: var(--green); }
+  .kpi-value.blue { color: var(--blue); }
+  .kpi-value.amber { color: var(--amber); }
+  .kpi-sub { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+  .chart-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 24px; }
+  .chart-card h2 { font-size: 1rem; font-weight: 600; margin-bottom: 16px; }
+  .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  @media (max-width: 900px) { .charts-row { grid-template-columns: 1fr; } }
+  .loader { text-align: center; padding: 60px; color: var(--muted); }
+  .loader textarea { width: 100%; max-width: 600px; height: 120px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; color: var(--text); padding: 12px; font-family: monospace; font-size: 0.8rem; margin-top: 12px; }
+  .loader button { margin-top: 12px; background: var(--blue); color: white; border: none; padding: 8px 24px; border-radius: 6px; cursor: pointer; font-size: 0.875rem; }
+  .loader button:hover { opacity: 0.9; }
+  .trend-up { color: var(--green); }
+  .trend-down { color: #ef4444; }
+</style>
+</head>
+<body>
+<h1>RTK Token Dashboard</h1>
+<p class="subtitle">Token savings from RTK command rewriting</p>
+
+<div id="loader" class="loader">
+  <p>Loading data from <code>data.json</code>...</p>
+  <p style="margin-top:12px; font-size:0.8rem;">Or paste <code>rtk gain --all --format json</code> output below:</p>
+  <textarea id="paste-area" placeholder='Paste JSON here...'></textarea>
+  <br><button onclick="loadFromPaste()">Load</button>
+</div>
+
+<div id="dashboard" style="display:none;">
+  <div class="kpi-grid" id="kpis"></div>
+  <div class="chart-card">
+    <h2>Daily Token Savings</h2>
+    <canvas id="dailyChart"></canvas>
+  </div>
+  <div class="charts-row">
+    <div class="chart-card">
+      <h2>Weekly Savings %</h2>
+      <canvas id="weeklyChart"></canvas>
+    </div>
+    <div class="chart-card">
+      <h2>Daily Commands</h2>
+      <canvas id="commandsChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<script>
+function fmt(n) {
+  if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M';
+  if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+  return n.toString();
+}
+
+function render(data) {
+  document.getElementById('loader').style.display = 'none';
+  document.getElementById('dashboard').style.display = 'block';
+
+  const s = data.summary;
+  const daily = data.daily || [];
+  const weekly = data.weekly || [];
+
+  // Trend: compare last 2 weeks
+  let trendHtml = '';
+  if (weekly.length >= 2) {
+    const curr = weekly[weekly.length - 1].savings_pct;
+    const prev = weekly[weekly.length - 2].savings_pct;
+    const diff = curr - prev;
+    const arrow = diff >= 0 ? '↑' : '↓';
+    const cls = diff >= 0 ? 'trend-up' : 'trend-down';
+    trendHtml = `<span class="${cls}">${arrow} ${Math.abs(diff).toFixed(1)}pp vs prev week</span>`;
+  }
+
+  document.getElementById('kpis').innerHTML = `
+    <div class="kpi">
+      <div class="kpi-label">Tokens Saved</div>
+      <div class="kpi-value green">${fmt(s.total_saved)}</div>
+      <div class="kpi-sub">of ${fmt(s.total_input)} input</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Avg Savings</div>
+      <div class="kpi-value green">${s.avg_savings_pct.toFixed(1)}%</div>
+      <div class="kpi-sub">${trendHtml}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Commands</div>
+      <div class="kpi-value blue">${s.total_commands.toLocaleString()}</div>
+      <div class="kpi-sub">rewritten through RTK</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Output Tokens</div>
+      <div class="kpi-value amber">${fmt(s.total_output)}</div>
+      <div class="kpi-sub">after compression</div>
+    </div>
+  `;
+
+  const chartDefaults = {
+    color: '#94a3b8',
+    borderColor: '#334155',
+  };
+  Chart.defaults.color = chartDefaults.color;
+  Chart.defaults.borderColor = chartDefaults.borderColor;
+
+  // Daily stacked area chart
+  new Chart(document.getElementById('dailyChart'), {
+    type: 'line',
+    data: {
+      labels: daily.map(d => d.date.slice(5)),
+      datasets: [
+        {
+          label: 'Output (kept)',
+          data: daily.map(d => d.output_tokens),
+          fill: true,
+          backgroundColor: 'rgba(59,130,246,0.4)',
+          borderColor: 'rgba(59,130,246,0.8)',
+          borderWidth: 1.5,
+          tension: 0.3,
+          pointRadius: 2,
+        },
+        {
+          label: 'Saved',
+          data: daily.map(d => d.saved_tokens),
+          fill: true,
+          backgroundColor: 'rgba(34,197,94,0.4)',
+          borderColor: 'rgba(34,197,94,0.8)',
+          borderWidth: 1.5,
+          tension: 0.3,
+          pointRadius: 2,
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      interaction: { mode: 'index', intersect: false },
+      scales: {
+        y: {
+          stacked: true,
+          ticks: { callback: v => fmt(v) },
+          grid: { color: '#1e293b' },
+        },
+        x: { grid: { display: false } }
+      },
+      plugins: {
+        tooltip: {
+          callbacks: {
+            label: ctx => `${ctx.dataset.label}: ${fmt(ctx.raw)}`,
+          }
+        }
+      }
+    }
+  });
+
+  // Weekly savings % bar chart
+  new Chart(document.getElementById('weeklyChart'), {
+    type: 'bar',
+    data: {
+      labels: weekly.map(w => w.week_start.slice(5)),
+      datasets: [{
+        label: 'Savings %',
+        data: weekly.map(w => w.savings_pct),
+        backgroundColor: weekly.map(w => w.savings_pct > 50 ? 'rgba(34,197,94,0.6)' : 'rgba(245,158,11,0.6)'),
+        borderColor: weekly.map(w => w.savings_pct > 50 ? 'rgba(34,197,94,1)' : 'rgba(245,158,11,1)'),
+        borderWidth: 1,
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      responsive: true,
+      scales: {
+        y: { min: 0, max: 100, ticks: { callback: v => v + '%' }, grid: { color: '#1e293b' } },
+        x: { grid: { display: false } }
+      },
+      plugins: { tooltip: { callbacks: { label: ctx => ctx.raw.toFixed(1) + '%' } } }
+    }
+  });
+
+  // Daily commands bar chart
+  new Chart(document.getElementById('commandsChart'), {
+    type: 'bar',
+    data: {
+      labels: daily.map(d => d.date.slice(5)),
+      datasets: [{
+        label: 'Commands',
+        data: daily.map(d => d.commands),
+        backgroundColor: 'rgba(59,130,246,0.5)',
+        borderColor: 'rgba(59,130,246,0.8)',
+        borderWidth: 1,
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      responsive: true,
+      scales: {
+        y: { grid: { color: '#1e293b' } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+}
+
+function loadFromPaste() {
+  try {
+    const data = JSON.parse(document.getElementById('paste-area').value);
+    render(data);
+  } catch (e) {
+    alert('Invalid JSON: ' + e.message);
+  }
+}
+
+// Auto-load data.json via fetch (works with HTTP server) or inline script tag
+function tryLoadData() {
+  // Method 1: Check for inline data (injected by serve.sh)
+  if (window.__RTK_DATA__) { render(window.__RTK_DATA__); return; }
+  // Method 2: Fetch from same origin (requires HTTP server)
+  fetch('data.json')
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(render)
+    .catch(() => { /* show paste UI as fallback */ });
+}
+tryLoadData();
+</script>
+</body>
+</html>
