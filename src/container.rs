@@ -136,6 +136,7 @@ fn filter_docker_build(output: &str) -> String {
     let mut image_sha: Option<String> = None;
     let mut image_name: Option<String> = None;
     let mut total_time: Option<String> = None;
+    let mut seen_steps: std::collections::HashSet<String> = std::collections::HashSet::new();
 
     for line in output.lines() {
         let trimmed = line.trim();
@@ -143,11 +144,59 @@ fn filter_docker_build(output: &str) -> String {
             continue;
         }
 
-        // BuildKit step lines: "#N [stage N/M] ..."
+        // Total time from FINISHED line (check before # lines)
+        if trimmed.contains("FINISHED") {
+            for word in trimmed.split_whitespace() {
+                if word.ends_with('s') && word[..word.len() - 1].parse::<f64>().is_ok() {
+                    total_time = Some(word.to_string());
+                }
+            }
+            continue;
+        }
+
+        // BuildKit #N lines — classify by content
         if trimmed.starts_with('#') && trimmed.len() > 1 {
             let rest = &trimmed[1..];
             if rest.starts_with(|c: char| c.is_ascii_digit()) {
-                total_steps += 1;
+                // Extract step number (digits after #)
+                let step_num: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
+
+                // Image SHA: "#N writing image sha256:..."
+                if trimmed.contains("writing image sha256:") {
+                    if let Some(sha_start) = trimmed.find("sha256:") {
+                        let sha = &trimmed[sha_start..];
+                        let sha_end = 19.min(sha.len());
+                        image_sha = Some(sha[..sha_end].to_string());
+                    }
+                    continue;
+                }
+
+                // Image naming: "#N naming to ..."
+                if trimmed.contains("naming to") {
+                    if let Some(name_start) = trimmed.find("naming to ") {
+                        let name = &trimmed[name_start + 10..];
+                        let name_end = name.find(' ').unwrap_or(name.len());
+                        image_name = Some(name[..name_end].to_string());
+                    }
+                    continue;
+                }
+
+                // Skip DONE/timing sub-lines: "#N DONE 0.1s"
+                if trimmed.contains(" DONE ") || trimmed.ends_with(" DONE") {
+                    continue;
+                }
+
+                // Error lines: "#N ERROR: ..."
+                if trimmed.contains("ERROR") {
+                    errors.push(trimmed.to_string());
+                    continue;
+                }
+
+                // Count as build step only if we haven't seen this step number
+                if seen_steps.insert(step_num) {
+                    total_steps += 1;
+                }
+                // Mark cached regardless (handles "#N CACHED" on already-seen step)
                 if trimmed.contains("CACHED") {
                     cached_steps += 1;
                 }
@@ -164,46 +213,16 @@ fn filter_docker_build(output: &str) -> String {
             continue;
         }
 
-        // Image SHA
-        if trimmed.contains("writing image sha256:") {
-            if let Some(sha_start) = trimmed.find("sha256:") {
-                let sha = &trimmed[sha_start..];
-                let sha_end = 19.min(sha.len()); // sha256: (7) + 12 hex chars
-                image_sha = Some(sha[..sha_end].to_string());
-            }
-            continue;
-        }
-
-        // Image naming
-        if trimmed.contains("naming to") {
-            if let Some(name_start) = trimmed.find("naming to ") {
-                let name = &trimmed[name_start + 10..];
-                let name_end = name.find(' ').unwrap_or(name.len());
-                image_name = Some(name[..name_end].to_string());
-            }
-            continue;
-        }
-
-        // Total time from FINISHED line
-        if trimmed.contains("FINISHED") {
-            // Extract time like "12.3s"
-            for word in trimmed.split_whitespace() {
-                if word.ends_with('s') && word[..word.len() - 1].parse::<f64>().is_ok() {
-                    total_time = Some(word.to_string());
-                }
-            }
-            continue;
-        }
-
-        // Errors
-        if trimmed.contains("ERROR") || trimmed.contains("error:") || trimmed.starts_with("------") {
+        // Non-#N errors
+        if trimmed.contains("ERROR") || trimmed.contains("error:") || trimmed.starts_with("------")
+        {
             if !trimmed.starts_with("------") {
                 errors.push(trimmed.to_string());
             }
             continue;
         }
 
-        // Skip progress/timing lines like " 0.0s" or "DONE 0.1s"
+        // Skip standalone DONE lines
         if trimmed.starts_with("DONE") || trimmed.ends_with(" done") {
             continue;
         }

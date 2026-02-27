@@ -117,9 +117,7 @@ fn run_audit(args: &[String], verbose: u8) -> Result<()> {
         eprintln!("Running: npm audit {}", args.join(" "));
     }
 
-    let output = cmd
-        .output()
-        .context("Failed to run npm audit")?;
+    let output = cmd.output().context("Failed to run npm audit")?;
     let stdout = String::from_utf8_lossy(&output.stdout);
     let stderr = String::from_utf8_lossy(&output.stderr);
     let raw = format!("{}\n{}", stdout, stderr);
@@ -155,7 +153,8 @@ fn filter_npm_output(output: &str) -> String {
             continue;
         }
         // Skip progress indicators
-        if line.contains("⸩") || line.contains("⸨") || (line.contains("...") && line.len() < 10) {
+        if line.contains("⸩") || line.contains("⸨") || (line.contains("...") && line.len() < 10)
+        {
             continue;
         }
         // Skip empty lines
@@ -227,9 +226,7 @@ fn filter_npm_install(output: &str) -> String {
         }
 
         // Keep errors
-        if trimmed.starts_with("npm ERR!")
-            || trimmed.starts_with("npm error")
-        {
+        if trimmed.starts_with("npm ERR!") || trimmed.starts_with("npm error") {
             errors.push(trimmed.to_string());
             continue;
         }

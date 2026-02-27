@@ -208,7 +208,9 @@ fn filter_pip_install(output: &str) -> String {
         }
         if trimmed.starts_with("Successfully installed") {
             // Extract package names
-            let pkgs = trimmed.strip_prefix("Successfully installed ").unwrap_or("");
+            let pkgs = trimmed
+                .strip_prefix("Successfully installed ")
+                .unwrap_or("");
             installed = pkgs.split_whitespace().map(|s| s.to_string()).collect();
             continue;
         }
@@ -255,7 +257,10 @@ fn filter_pip_install(output: &str) -> String {
     if parts.is_empty() && collecting == 0 {
         result.push_str("pip install: ok ✓");
     } else if parts.is_empty() {
-        result.push_str(&format!("pip install: {} collected, processing", collecting));
+        result.push_str(&format!(
+            "pip install: {} collected, processing",
+            collecting
+        ));
     } else {
         result.push_str(&format!("pip install: {}", parts.join(", ")));
     }
@@ -475,7 +480,8 @@ Successfully installed certifi-2024.2.2 requests-2.31.0 urllib3-2.1.0"#;
 
     #[test]
     fn test_filter_pip_install_error() {
-        let output = "ERROR: Could not find a version that satisfies the requirement nonexistent-pkg";
+        let output =
+            "ERROR: Could not find a version that satisfies the requirement nonexistent-pkg";
         let result = filter_pip_install(output);
         assert!(result.contains("error"));
         assert!(result.contains("nonexistent-pkg"));
@@ -486,8 +492,13 @@ Successfully installed certifi-2024.2.2 requests-2.31.0 urllib3-2.1.0"#;
         let mut output = String::new();
         for i in 0..20 {
             output.push_str(&format!("Collecting package-{}\n", i));
-            output.push_str(&format!("  Downloading package-{}-1.0.0-py3-none-any.whl (100 kB)\n", i));
-            output.push_str("     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100.0/100.0 kB 5.0 MB/s eta 0:00:00\n");
+            output.push_str(&format!(
+                "  Downloading package-{}-1.0.0-py3-none-any.whl (100 kB)\n",
+                i
+            ));
+            output.push_str(
+                "     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100.0/100.0 kB 5.0 MB/s eta 0:00:00\n",
+            );
         }
         output.push_str("Successfully installed ");
         for i in 0..20 {

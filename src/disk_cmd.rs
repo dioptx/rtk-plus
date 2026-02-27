@@ -44,7 +44,10 @@ pub fn run_du(args: &[String], verbose: u8) -> Result<()> {
 
     let mut final_output = filtered.clone();
     if !err_lines.is_empty() {
-        final_output.push_str(&format!("\n⚠ {} permission errors suppressed", err_lines.len()));
+        final_output.push_str(&format!(
+            "\n⚠ {} permission errors suppressed",
+            err_lines.len()
+        ));
     }
 
     println!("{}", final_output);
@@ -111,7 +114,11 @@ fn filter_du_output(output: &str) -> String {
         }
 
         // du output: SIZE\tPATH or SIZE PATH
-        let parts: Vec<&str> = trimmed.splitn(2, |c: char| c == '\t' || (c == ' ' && !trimmed.starts_with(' '))).collect();
+        let parts: Vec<&str> = trimmed
+            .splitn(2, |c: char| {
+                c == '\t' || (c == ' ' && !trimmed.starts_with(' '))
+            })
+            .collect();
         if parts.len() >= 2 {
             let size_str = parts[0].trim();
             let path = parts[1].trim();
@@ -204,10 +211,7 @@ fn filter_df_output(output: &str) -> String {
     }
 
     let mut result = String::new();
-    result.push_str(&format!(
-        "df: {} real filesystem(s)",
-        real_disks.len()
-    ));
+    result.push_str(&format!("df: {} real filesystem(s)", real_disks.len()));
     if virtual_count > 0 {
         result.push_str(&format!(", {} virtual hidden", virtual_count));
     }
@@ -315,7 +319,11 @@ mod tests {
     fn test_filter_du_savings() {
         let mut output = String::new();
         for i in 0..50 {
-            output.push_str(&format!("{}K\t./some/long/nested/path/to/directory{}\n", i * 100, i));
+            output.push_str(&format!(
+                "{}K\t./some/long/nested/path/to/directory{}\n",
+                i * 100,
+                i
+            ));
         }
 
         let result = filter_du_output(&output);
@@ -358,8 +366,13 @@ Filesystem     Size  Used Avail Use% Mounted on
 
         let result = filter_df_output(output);
         assert!(result.contains("❗")); // 92% -> critical
-        assert!(result.contains("⚠"));  // 82% -> warning
-        assert!(!result.contains("/backup") || !result.lines().any(|l| l.contains("/backup") && l.contains("⚠")));
+        assert!(result.contains("⚠")); // 82% -> warning
+        assert!(
+            !result.contains("/backup")
+                || !result
+                    .lines()
+                    .any(|l| l.contains("/backup") && l.contains("⚠"))
+        );
     }
 
     #[test]

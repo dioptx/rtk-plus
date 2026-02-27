@@ -73,8 +73,8 @@ fn filter_ps_output(output: &str) -> String {
 
     // Parse header to find column positions
     let cpu_col = find_column_index(header, "%CPU");
-    let cmd_col_start = find_column_start(header, "COMMAND")
-        .or_else(|| find_column_start(header, "CMD"));
+    let cmd_col_start =
+        find_column_start(header, "COMMAND").or_else(|| find_column_start(header, "CMD"));
 
     let mut user_processes: Vec<(&str, f64)> = Vec::new();
     let mut system_count: usize = 0;
@@ -155,9 +155,7 @@ fn filter_ps_output(output: &str) -> String {
 }
 
 fn find_column_index(header: &str, name: &str) -> Option<usize> {
-    header
-        .split_whitespace()
-        .position(|col| col == name)
+    header.split_whitespace().position(|col| col == name)
 }
 
 fn find_column_start(header: &str, name: &str) -> Option<usize> {
@@ -272,10 +270,7 @@ user      102 10.0  1.0 234567  9876 pts/2    S    10:00   0:10 mid_cpu";
         let result = filter_ps_output(output);
         let lines: Vec<&str> = result.lines().collect();
         // After header summary and ps header, first process should be high_cpu
-        let process_lines: Vec<&&str> = lines
-            .iter()
-            .filter(|l| l.contains("_cpu"))
-            .collect();
+        let process_lines: Vec<&&str> = lines.iter().filter(|l| l.contains("_cpu")).collect();
         assert!(process_lines[0].contains("high_cpu"));
         assert!(process_lines[1].contains("mid_cpu"));
         assert!(process_lines[2].contains("low_cpu"));

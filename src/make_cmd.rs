@@ -5,8 +5,10 @@ use regex::Regex;
 use std::process::Command;
 
 lazy_static! {
-    static ref ENTERING_DIR: Regex = Regex::new(r"^make\[\d+\]: (Entering|Leaving) directory").unwrap();
-    static ref COMPILE_LINE: Regex = Regex::new(r"^\s*(cc|gcc|g\+\+|clang|clang\+\+|c\+\+|ar |ld |ranlib |libtool )\s").unwrap();
+    static ref ENTERING_DIR: Regex =
+        Regex::new(r"^make\[\d+\]: (Entering|Leaving) directory").unwrap();
+    static ref COMPILE_LINE: Regex =
+        Regex::new(r"^\s*(cc|gcc|g\+\+|clang|clang\+\+|c\+\+|ar |ld |ranlib |libtool )\s").unwrap();
     static ref ERROR_LINE: Regex = Regex::new(r"(?i)\berror[:\[]").unwrap();
     static ref WARNING_LINE: Regex = Regex::new(r"(?i)\bwarning[:\[]").unwrap();
     static ref NOTHING_TO_DO: Regex = Regex::new(r"Nothing to be done for").unwrap();
