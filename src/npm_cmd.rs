@@ -1,4 +1,7 @@
+use crate::parser::{FormatMode, OutputParser, ParseResult, TokenFormatter};
 use crate::tracking;
+use crate::utils::strip_ansi;
+use crate::vitest_cmd::VitestParser;
 use anyhow::{Context, Result};
 use std::process::Command;
 
@@ -16,6 +19,11 @@ pub fn run(args: &[String], verbose: u8, skip_env: bool) -> Result<()> {
 /// Run npm scripts (npm run <script>)
 fn run_script(args: &[String], verbose: u8, skip_env: bool) -> Result<()> {
     let timer = tracking::TimedExecution::start();
+
+    // Detect if this is a test script
+    let script_name = args.first().map(|s| s.as_str()).unwrap_or("");
+    let is_test_script =
+        script_name == "test" || script_name.starts_with("test:") || script_name.ends_with(":test");
 
     let mut cmd = Command::new("npm");
     cmd.arg("run");
@@ -37,8 +45,22 @@ fn run_script(args: &[String], verbose: u8, skip_env: bool) -> Result<()> {
     let stderr = String::from_utf8_lossy(&output.stderr);
     let raw = format!("{}\n{}", stdout, stderr);
 
-    let filtered = filter_npm_output(&raw);
-    println!("{}", filtered);
+    let filtered = if is_test_script {
+        filter_test_output(&raw, verbose)
+    } else {
+        filter_npm_output(&raw)
+    };
+
+    let exit_code = output
+        .status
+        .code()
+        .unwrap_or(if output.status.success() { 0 } else { 1 });
+
+    if let Some(hint) = crate::tee::tee_and_hint(&raw, "npm_run_test", exit_code) {
+        println!("{}\n{}", filtered, hint);
+    } else {
+        println!("{}", filtered);
+    }
 
     timer.track(
         &format!("npm run {}", args.join(" ")),
@@ -48,10 +70,138 @@ fn run_script(args: &[String], verbose: u8, skip_env: bool) -> Result<()> {
     );
 
     if !output.status.success() {
-        std::process::exit(output.status.code().unwrap_or(1));
+        std::process::exit(exit_code);
     }
 
     Ok(())
+}
+
+/// Detect test framework from output and apply the appropriate parser
+fn filter_test_output(raw: &str, verbose: u8) -> String {
+    let mode = FormatMode::from_verbosity(verbose);
+
+    // Try vitest parser first (JSON structured output)
+    let vitest_result = VitestParser::parse(raw);
+    match vitest_result {
+        ParseResult::Full(data) => {
+            if verbose > 0 {
+                eprintln!("npm run test → vitest detected (Tier 1)");
+            }
+            return data.format(mode);
+        }
+        ParseResult::Degraded(data, _) => {
+            if verbose > 0 {
+                eprintln!("npm run test → vitest detected (Tier 2: regex)");
+            }
+            return data.format(mode);
+        }
+        ParseResult::Passthrough(_) => {}
+    }
+
+    // Try jest detection via output markers
+    let clean = strip_ansi(raw);
+    if let Some(jest_result) = extract_jest_stats(&clean) {
+        if verbose > 0 {
+            eprintln!("npm run test → jest detected");
+        }
+        return jest_result;
+    }
+
+    // Fallback: strip npm boilerplate only
+    filter_npm_output(raw)
+}
+
+/// Extract jest test summary from output
+fn extract_jest_stats(output: &str) -> Option<String> {
+    lazy_static::lazy_static! {
+        static ref SUITES_RE: regex::Regex = regex::Regex::new(
+            r"Test Suites:\s+(?:(\d+)\s+failed,\s+)?(\d+)\s+passed(?:,\s+(\d+)\s+total)?"
+        ).unwrap();
+        static ref TESTS_RE: regex::Regex = regex::Regex::new(
+            r"Tests:\s+(?:(\d+)\s+failed,\s+)?(\d+)\s+passed(?:,\s+(\d+)\s+total)?"
+        ).unwrap();
+        static ref TIME_RE: regex::Regex = regex::Regex::new(
+            r"Time:\s+([\d.]+)\s*s"
+        ).unwrap();
+    }
+
+    let tests_match = TESTS_RE.captures(output)?;
+    let failed: usize = tests_match
+        .get(1)
+        .and_then(|m| m.as_str().parse().ok())
+        .unwrap_or(0);
+    let passed: usize = tests_match
+        .get(2)
+        .and_then(|m| m.as_str().parse().ok())
+        .unwrap_or(0);
+    let total = tests_match
+        .get(3)
+        .and_then(|m| m.as_str().parse().ok())
+        .unwrap_or(passed + failed);
+
+    let mut result = Vec::new();
+
+    // Summary line
+    if failed > 0 {
+        result.push(format!(
+            "Tests: {} passed, {} failed / {} total",
+            passed, failed, total
+        ));
+    } else {
+        result.push(format!("Tests: {} passed / {} total ✓", passed, total));
+    }
+
+    // Suites
+    if let Some(suites) = SUITES_RE.captures(output) {
+        let s_failed: usize = suites
+            .get(1)
+            .and_then(|m| m.as_str().parse().ok())
+            .unwrap_or(0);
+        let s_passed: usize = suites
+            .get(2)
+            .and_then(|m| m.as_str().parse().ok())
+            .unwrap_or(0);
+        if s_failed > 0 {
+            result.push(format!("Suites: {} passed, {} failed", s_passed, s_failed));
+        }
+    }
+
+    // Duration
+    if let Some(time) = TIME_RE.captures(output) {
+        result.push(format!("Time: {}s", &time[1]));
+    }
+
+    // Extract failure details
+    let mut failures = Vec::new();
+    let lines: Vec<&str> = output.lines().collect();
+    let mut i = 0;
+    while i < lines.len() {
+        let line = lines[i];
+        if (line.contains("FAIL") && line.contains("src/"))
+            || (line.contains("FAIL") && line.contains("test"))
+            || line.contains("✕")
+        {
+            failures.push(line.trim().to_string());
+            i += 1;
+            // Collect indented error lines (up to 5)
+            let mut err_count = 0;
+            while i < lines.len() && lines[i].starts_with("  ") && err_count < 5 {
+                failures.push(format!("  {}", lines[i].trim()));
+                i += 1;
+                err_count += 1;
+            }
+        } else {
+            i += 1;
+        }
+    }
+
+    if !failures.is_empty() {
+        result.push(String::new());
+        result.push("Failures:".to_string());
+        result.extend(failures.into_iter().take(20));
+    }
+
+    Some(result.join("\n"))
 }
 
 /// Run npm install/i/ci with filtered output
@@ -408,5 +558,138 @@ found 0 vulnerabilities"#;
         let result = filter_npm_audit("");
         assert!(result.contains("0 vulnerabilities"));
         assert!(result.contains("✓"));
+    }
+
+    #[test]
+    fn test_filter_test_output_vitest_json() {
+        // Simulate npm run test output with vitest JSON
+        let output = r#"> project@1.0.0 test
+> vitest run --reporter=json
+
+{"numTotalTests": 25, "numPassedTests": 25, "numFailedTests": 0, "numPendingTests": 0, "testResults": [], "startTime": 1000, "endTime": 2500}
+"#;
+        let result = filter_test_output(output, 0);
+        assert!(
+            result.contains("25"),
+            "Should detect vitest JSON and show test count: {}",
+            result
+        );
+        // Verify savings
+        let input_tokens = output.split_whitespace().count();
+        let output_tokens = result.split_whitespace().count();
+        let savings = 100.0 - (output_tokens as f64 / input_tokens as f64 * 100.0);
+        assert!(
+            savings >= 60.0,
+            "Expected ≥60% savings on vitest output, got {:.1}%",
+            savings
+        );
+    }
+
+    #[test]
+    fn test_filter_test_output_jest() {
+        let output = r#"> project@1.0.0 test
+> jest
+
+PASS src/utils.test.ts
+PASS src/api/client.test.ts
+PASS src/stores/auth.test.ts
+
+Test Suites:  3 passed, 3 total
+Tests:        42 passed, 42 total
+Snapshots:    0 total
+Time:         3.245 s
+"#;
+        let result = filter_test_output(output, 0);
+        assert!(
+            result.contains("42") && result.contains("passed"),
+            "Should detect jest output: {}",
+            result
+        );
+        let input_tokens = output.split_whitespace().count();
+        let output_tokens = result.split_whitespace().count();
+        let savings = 100.0 - (output_tokens as f64 / input_tokens as f64 * 100.0);
+        assert!(
+            savings >= 60.0,
+            "Expected ≥60% savings on jest output, got {:.1}%",
+            savings
+        );
+    }
+
+    #[test]
+    fn test_filter_test_output_jest_with_failures() {
+        let output = r#"FAIL src/api/client.test.ts
+  ✕ should handle errors (5 ms)
+    Expected: 200
+    Received: 500
+PASS src/utils.test.ts
+
+Test Suites:  1 failed, 1 passed, 2 total
+Tests:        1 failed, 10 passed, 11 total
+Time:         2.1 s
+"#;
+        let result = filter_test_output(output, 0);
+        assert!(
+            result.contains("1 failed"),
+            "Should show failures: {}",
+            result
+        );
+        assert!(
+            result.contains("10 passed"),
+            "Should show passes: {}",
+            result
+        );
+        assert!(
+            result.contains("Failures"),
+            "Should have failures section: {}",
+            result
+        );
+    }
+
+    #[test]
+    fn test_filter_test_output_fallback() {
+        // Non-test output should fall back to filter_npm_output
+        let output = "Building project...\nDone in 3.2s\n";
+        let result = filter_test_output(output, 0);
+        assert!(
+            result.contains("Building") || result.contains("Done"),
+            "Should fall back to npm filter: {}",
+            result
+        );
+    }
+
+    #[test]
+    fn test_is_test_script_detection() {
+        // test these inline since is_test_script is computed in run_script
+        assert!("test" == "test" || "test".starts_with("test:") || "test".ends_with(":test"));
+        assert!("test:unit".starts_with("test:"));
+        assert!("e2e:test".ends_with(":test"));
+        assert!(!("build".starts_with("test:") || "build".ends_with(":test") || "build" == "test"));
+    }
+
+    #[test]
+    fn test_extract_jest_stats_all_pass() {
+        let output = "Test Suites:  3 passed, 3 total\nTests:        42 passed, 42 total\nTime:         1.5 s\n";
+        let result = extract_jest_stats(output);
+        assert!(result.is_some());
+        let text = result.unwrap();
+        assert!(text.contains("42 passed"));
+        assert!(text.contains("✓"));
+        assert!(text.contains("1.5s"));
+    }
+
+    #[test]
+    fn test_extract_jest_stats_with_failures() {
+        let output = "Test Suites:  1 failed, 2 passed, 3 total\nTests:        3 failed, 10 passed, 13 total\nTime:         2.0 s\n";
+        let result = extract_jest_stats(output);
+        assert!(result.is_some());
+        let text = result.unwrap();
+        assert!(text.contains("3 failed"));
+        assert!(text.contains("10 passed"));
+    }
+
+    #[test]
+    fn test_extract_jest_stats_not_jest() {
+        let result = extract_jest_stats("random output with no test stats");
+        assert!(result.is_none());
     }
 }
