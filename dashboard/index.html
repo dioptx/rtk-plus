@@ -6,7 +6,11 @@
 <title>RTK Token Dashboard</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
 <style>
-  :root { --bg: #0f172a; --card: #1e293b; --border: #334155; --text: #e2e8f0; --muted: #94a3b8; --green: #22c55e; --blue: #3b82f6; --amber: #f59e0b; }
+  /* Slate theme (original):
+     :root { --bg: #0f172a; --card: #1e293b; --border: #334155; --text: #e2e8f0; --muted: #94a3b8; --green: #22c55e; --blue: #3b82f6; --amber: #f59e0b; --red: #ef4444; --purple: #a78bfa; --grid: #1e293b; }
+  */
+  /* Monokai Pro theme */
+  :root { --bg: #2d2a2e; --card: #403e41; --border: #5b595c; --text: #fcfcfa; --muted: #939293; --green: #a9dc76; --blue: #78dce8; --amber: #ffd866; --red: #ff6188; --purple: #ab9df2; --grid: #4a474b; }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); padding: 24px; }
   h1 { font-size: 1.5rem; font-weight: 600; margin-bottom: 4px; }
@@ -19,8 +23,9 @@
   .kpi-value.blue { color: var(--blue); }
   .kpi-value.amber { color: var(--amber); }
   .kpi-sub { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
-  .chart-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 24px; }
+  .chart-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 24px; min-width: 0; }
   .chart-card h2 { font-size: 1rem; font-weight: 600; margin-bottom: 16px; }
+  .chart-wrap { position: relative; width: 100%; }
   .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
   @media (max-width: 900px) { .charts-row { grid-template-columns: 1fr; } }
   .loader { text-align: center; padding: 60px; color: var(--muted); }
@@ -28,7 +33,13 @@
   .loader button { margin-top: 12px; background: var(--blue); color: white; border: none; padding: 8px 24px; border-radius: 6px; cursor: pointer; font-size: 0.875rem; }
   .loader button:hover { opacity: 0.9; }
   .trend-up { color: var(--green); }
-  .trend-down { color: #ef4444; }
+  .trend-down { color: var(--red, #ef4444); }
+
+  /* Toggle buttons */
+  .toggle-group { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 12px; }
+  .toggle-btn { background: transparent; color: var(--muted); border: none; padding: 6px 16px; font-size: 0.8rem; font-weight: 500; cursor: pointer; transition: background 0.15s, color 0.15s; }
+  .toggle-btn.active { background: var(--blue); color: var(--bg); font-weight: 600; }
+  .toggle-btn:hover:not(.active) { background: rgba(255,255,255,0.05); }
 
   /* Top Commands table */
   .top-commands { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-top: 24px; }
@@ -41,7 +52,7 @@
   .top-commands tr.cmd-row { cursor: pointer; transition: background 0.15s; }
   .top-commands tr.cmd-row:hover { background: rgba(255,255,255,0.03); }
   .top-commands .rank { color: var(--muted); font-size: 0.75rem; }
-  .top-commands .cmd-name { font-family: 'SF Mono', 'Fira Code', monospace; font-weight: 500; color: #7dd3fc; }
+  .top-commands .cmd-name { font-family: 'SF Mono', 'Fira Code', monospace; font-weight: 500; color: var(--blue); }
   .savings-bar { display: inline-block; height: 6px; border-radius: 3px; background: var(--green); vertical-align: middle; margin-right: 6px; }
   .example-row { display: none; }
   .example-row.open { display: table-row; }
@@ -66,18 +77,28 @@
 
 <div id="dashboard" style="display:none;">
   <div class="kpi-grid" id="kpis"></div>
+  <div style="display:flex; justify-content:flex-end; margin-bottom:16px;">
+    <div class="toggle-group">
+      <button class="toggle-btn active" id="btn-daily" onclick="switchMode('daily')">Daily</button>
+      <button class="toggle-btn" id="btn-weekly" onclick="switchMode('weekly')">Weekly</button>
+    </div>
+  </div>
   <div class="chart-card">
-    <h2>Daily Token Savings</h2>
-    <canvas id="dailyChart"></canvas>
+    <h2 id="tokenSavingsTitle">Daily Token Savings</h2>
+    <div class="chart-wrap"><canvas id="dailyChart"></canvas></div>
+  </div>
+  <div class="chart-card">
+    <h2 id="stackedTitle">Daily Savings by Command (Top 10)</h2>
+    <div class="chart-wrap"><canvas id="stackedChart"></canvas></div>
   </div>
   <div class="charts-row">
     <div class="chart-card">
-      <h2>Weekly Savings %</h2>
-      <canvas id="weeklyChart"></canvas>
+      <h2 id="pctTitle">Daily Savings %</h2>
+      <div class="chart-wrap"><canvas id="pctChart"></canvas></div>
     </div>
     <div class="chart-card">
-      <h2>Daily Commands</h2>
-      <canvas id="commandsChart"></canvas>
+      <h2 id="commandsTitle">Daily Commands</h2>
+      <div class="chart-wrap"><canvas id="commandsChart"></canvas></div>
     </div>
   </div>
   <div class="top-commands" id="top-commands" style="display:none;">
@@ -95,15 +116,50 @@ function fmt(n) {
   return n.toString();
 }
 
+// --- Theme helpers ---
+function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue('--' + name).trim(); }
+function rgba(cssVarName, alpha) {
+  const hex = cssVar(cssVarName);
+  const r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+// --- Global state ---
+let globalData = null;
+let currentMode = 'daily';
+const charts = { daily: null, stacked: null, pct: null, commands: null };
+
+function destroyAll() {
+  Object.keys(charts).forEach(k => { if (charts[k]) { charts[k].destroy(); charts[k] = null; } });
+}
+
+function switchMode(mode) {
+  currentMode = mode;
+  document.getElementById('btn-daily').classList.toggle('active', mode === 'daily');
+  document.getElementById('btn-weekly').classList.toggle('active', mode === 'weekly');
+  const label = mode === 'daily' ? 'Daily' : 'Weekly';
+  document.getElementById('tokenSavingsTitle').textContent = label + ' Token Savings';
+  document.getElementById('stackedTitle').textContent = label + ' Savings by Command (Top 10)';
+  document.getElementById('pctTitle').textContent = label + ' Savings %';
+  document.getElementById('commandsTitle').textContent = label + ' Commands';
+  if (globalData) renderCharts(globalData, mode);
+}
+
+function weekLabel(ws) {
+  // week_start "2026-02-09" → "Feb 9"
+  const d = new Date(ws + 'T00:00:00');
+  const mon = d.toLocaleString('en', { month: 'short' });
+  return mon + ' ' + d.getDate();
+}
+
 function render(data) {
   document.getElementById('loader').style.display = 'none';
   document.getElementById('dashboard').style.display = 'block';
+  globalData = data;
 
   const s = data.summary;
-  const daily = data.daily || [];
   const weekly = data.weekly || [];
 
-  // Trend: compare last 2 weeks
   let trendHtml = '';
   if (weekly.length >= 2) {
     const curr = weekly[weekly.length - 1].savings_pct;
@@ -137,35 +193,53 @@ function render(data) {
     </div>
   `;
 
-  const chartDefaults = {
-    color: '#94a3b8',
-    borderColor: '#334155',
-  };
-  Chart.defaults.color = chartDefaults.color;
-  Chart.defaults.borderColor = chartDefaults.borderColor;
+  Chart.defaults.color = cssVar('muted');
+  Chart.defaults.borderColor = cssVar('border');
 
-  // Daily stacked area chart
-  new Chart(document.getElementById('dailyChart'), {
+  renderTopCommands(data.top_commands);
+  renderCharts(data, currentMode);
+}
+
+// --- Render all charts for a given mode ---
+function renderCharts(data, mode) {
+  destroyAll();
+  const daily = data.daily || [];
+  const weekly = data.weekly || [];
+
+  // Pick the right time-series array and label extractor
+  let series, labelFn;
+  if (mode === 'weekly') {
+    series = weekly;
+    labelFn = d => weekLabel(d.week_start);
+  } else {
+    series = daily;
+    labelFn = d => d.date.slice(5);
+  }
+
+  const labels = series.map(labelFn);
+
+  // 1. Token savings stacked area
+  charts.daily = new Chart(document.getElementById('dailyChart'), {
     type: 'line',
     data: {
-      labels: daily.map(d => d.date.slice(5)),
+      labels,
       datasets: [
         {
           label: 'Output (kept)',
-          data: daily.map(d => d.output_tokens),
+          data: series.map(d => d.output_tokens),
           fill: true,
-          backgroundColor: 'rgba(59,130,246,0.4)',
-          borderColor: 'rgba(59,130,246,0.8)',
+          backgroundColor: rgba('blue', 0.4),
+          borderColor: rgba('blue', 0.8),
           borderWidth: 1.5,
           tension: 0.3,
           pointRadius: 2,
         },
         {
           label: 'Saved',
-          data: daily.map(d => d.saved_tokens),
+          data: series.map(d => d.saved_tokens),
           fill: true,
-          backgroundColor: 'rgba(34,197,94,0.4)',
-          borderColor: 'rgba(34,197,94,0.8)',
+          backgroundColor: rgba('green', 0.4),
+          borderColor: rgba('green', 0.8),
           borderWidth: 1.5,
           tension: 0.3,
           pointRadius: 2,
@@ -176,33 +250,26 @@ function render(data) {
       responsive: true,
       interaction: { mode: 'index', intersect: false },
       scales: {
-        y: {
-          stacked: true,
-          ticks: { callback: v => fmt(v) },
-          grid: { color: '#1e293b' },
-        },
+        y: { stacked: true, ticks: { callback: v => fmt(v) }, grid: { color: cssVar('grid') } },
         x: { grid: { display: false } }
       },
-      plugins: {
-        tooltip: {
-          callbacks: {
-            label: ctx => `${ctx.dataset.label}: ${fmt(ctx.raw)}`,
-          }
-        }
-      }
+      plugins: { tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${fmt(ctx.raw)}` } } }
     }
   });
 
-  // Weekly savings % bar chart
-  new Chart(document.getElementById('weeklyChart'), {
+  // 2. Stacked command chart
+  renderStackedChart(data, mode);
+
+  // 3. Savings % bar chart
+  charts.pct = new Chart(document.getElementById('pctChart'), {
     type: 'bar',
     data: {
-      labels: weekly.map(w => w.week_start.slice(5)),
+      labels,
       datasets: [{
         label: 'Savings %',
-        data: weekly.map(w => w.savings_pct),
-        backgroundColor: weekly.map(w => w.savings_pct > 50 ? 'rgba(34,197,94,0.6)' : 'rgba(245,158,11,0.6)'),
-        borderColor: weekly.map(w => w.savings_pct > 50 ? 'rgba(34,197,94,1)' : 'rgba(245,158,11,1)'),
+        data: series.map(d => d.savings_pct),
+        backgroundColor: series.map(d => d.savings_pct > 50 ? rgba('green', 0.6) : rgba('amber', 0.6)),
+        borderColor: series.map(d => d.savings_pct > 50 ? rgba('green', 1) : rgba('amber', 1)),
         borderWidth: 1,
         borderRadius: 4,
       }]
@@ -210,26 +277,23 @@ function render(data) {
     options: {
       responsive: true,
       scales: {
-        y: { min: 0, max: 100, ticks: { callback: v => v + '%' }, grid: { color: '#1e293b' } },
+        y: { min: 0, max: 100, ticks: { callback: v => v + '%' }, grid: { color: cssVar('grid') } },
         x: { grid: { display: false } }
       },
       plugins: { tooltip: { callbacks: { label: ctx => ctx.raw.toFixed(1) + '%' } } }
     }
   });
 
-  // Top commands table
-  renderTopCommands(data.top_commands);
-
-  // Daily commands bar chart
-  new Chart(document.getElementById('commandsChart'), {
+  // 4. Commands bar chart
+  charts.commands = new Chart(document.getElementById('commandsChart'), {
     type: 'bar',
     data: {
-      labels: daily.map(d => d.date.slice(5)),
+      labels,
       datasets: [{
         label: 'Commands',
-        data: daily.map(d => d.commands),
-        backgroundColor: 'rgba(59,130,246,0.5)',
-        borderColor: 'rgba(59,130,246,0.8)',
+        data: series.map(d => d.commands),
+        backgroundColor: rgba('blue', 0.5),
+        borderColor: rgba('blue', 0.8),
         borderWidth: 1,
         borderRadius: 4,
       }]
@@ -237,8 +301,123 @@ function render(data) {
     options: {
       responsive: true,
       scales: {
-        y: { grid: { color: '#1e293b' } },
+        y: { grid: { color: cssVar('grid') } },
         x: { grid: { display: false } }
+      }
+    }
+  });
+}
+
+// --- Stacked command chart ---
+// Stacked chart colors — derived from theme at render time
+function getCmdColors() {
+  return [
+    rgba('green', 0.7),    // green
+    rgba('blue', 0.7),     // blue/cyan
+    rgba('amber', 0.7),    // yellow
+    rgba('purple', 0.7),   // purple
+    rgba('red', 0.7),      // pink/red
+    'rgba(20,184,166,0.7)', // teal (no CSS var, universal)
+    'rgba(249,165,22,0.7)', // orange
+    'rgba(147,146,147,0.7)', // muted grey
+    'rgba(252,252,250,0.25)', // faint white
+    'rgba(171,157,242,0.5)', // light purple
+  ];
+}
+function getCmdBorders() { return getCmdColors().map(c => c.replace(/[\d.]+\)$/, '1)')); }
+
+function renderStackedChart(data, mode) {
+  const dbc = data.daily_by_command || [];
+  if (!dbc.length) return;
+  if (charts.stacked) { charts.stacked.destroy(); charts.stacked = null; }
+
+  // Top 10 commands by total savings
+  const cmdTotals = {};
+  dbc.forEach(r => { cmdTotals[r.command] = (cmdTotals[r.command] || 0) + r.saved_tokens; });
+  const cmds = Object.entries(cmdTotals).sort((a, b) => b[1] - a[1]).slice(0, 10).map(e => e[0]);
+
+  // Build daily lookup
+  const dailyLookup = {};
+  dbc.forEach(r => { dailyLookup[r.date + '|' + r.command] = r.saved_tokens; });
+  const allDates = [...new Set(dbc.map(r => r.date))].sort();
+
+  let buckets, labels;
+  if (mode === 'weekly') {
+    // Aggregate by the week ranges from data.weekly
+    const weekly = data.weekly || [];
+    buckets = [];
+    labels = [];
+    const lookup = {};
+    weekly.forEach(w => {
+      const key = w.week_start;
+      buckets.push(key);
+      labels.push(weekLabel(w.week_start));
+      const ws = new Date(w.week_start + 'T00:00:00');
+      const we = new Date(w.week_end + 'T00:00:00');
+      cmds.forEach(cmd => {
+        let sum = 0;
+        allDates.forEach(d => {
+          const dd = new Date(d + 'T00:00:00');
+          if (dd >= ws && dd <= we) sum += (dailyLookup[d + '|' + cmd] || 0);
+        });
+        lookup[key + '|' + cmd] = sum;
+      });
+    });
+    var lk = lookup;
+  } else {
+    buckets = allDates;
+    labels = allDates.map(d => d.slice(5));
+    var lk = dailyLookup;
+  }
+
+  // 100% normalization
+  const bucketTotals = {};
+  buckets.forEach(b => {
+    bucketTotals[b] = cmds.reduce((sum, cmd) => sum + (lk[b + '|' + cmd] || 0), 0);
+  });
+
+  const cmdColors = getCmdColors();
+  const cmdBorders = getCmdBorders();
+  const datasets = cmds.map((cmd, i) => ({
+    label: cmd.replace('rtk ', ''),
+    data: buckets.map(b => {
+      const total = bucketTotals[b];
+      if (!total) return 0;
+      return ((lk[b + '|' + cmd] || 0) / total) * 100;
+    }),
+    rawData: buckets.map(b => lk[b + '|' + cmd] || 0),
+    backgroundColor: cmdColors[i % cmdColors.length],
+    borderColor: cmdBorders[i % cmdBorders.length],
+    borderWidth: 1, borderRadius: 0, barPercentage: 0.85, categoryPercentage: 0.9,
+  }));
+
+  charts.stacked = new Chart(document.getElementById('stackedChart'), {
+    type: 'bar',
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      interaction: { mode: 'index', intersect: false },
+      scales: {
+        x: { stacked: true, grid: { display: false } },
+        y: { stacked: true, min: 0, max: 100, ticks: { callback: v => v + '%' }, grid: { color: cssVar('grid') } },
+      },
+      plugins: {
+        tooltip: {
+          callbacks: {
+            label: ctx => {
+              if (ctx.raw === 0) return null;
+              const raw = ctx.dataset.rawData[ctx.dataIndex];
+              return ctx.dataset.label + ': ' + ctx.raw.toFixed(1) + '% (' + fmt(raw) + ')';
+            },
+            footer: items => {
+              const dateIdx = items[0]?.dataIndex;
+              if (dateIdx == null) return '';
+              const total = items.reduce((s, i) => s + (i.dataset.rawData[i.dataIndex] || 0), 0);
+              return 'Total: ' + fmt(total);
+            },
+          }
+        },
+        legend: { position: 'bottom', labels: { boxWidth: 12, padding: 12, font: { size: 11 } } }
       }
     }
   });
