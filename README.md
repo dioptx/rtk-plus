@@ -1,25 +1,22 @@
 <p align="center">
-  <img src="https://avatars.githubusercontent.com/u/258253854?v=4" alt="RTK - Rust Token Killer" width="500">
+  <img src="https://avatars.githubusercontent.com/u/258253854?v=4" alt="rtk-plus" width="500">
 </p>
 
 <p align="center">
-  <strong>High-performance CLI proxy that reduces LLM token consumption by 60-90%</strong>
+  <strong>Extended fork of RTK — CLI proxy that reduces LLM token consumption by 60-90%</strong>
 </p>
 
 <p align="center">
-  <a href="https://github.com/rtk-ai/rtk/actions"><img src="https://github.com/rtk-ai/rtk/workflows/Security%20Check/badge.svg" alt="CI"></a>
-  <a href="https://github.com/rtk-ai/rtk/releases"><img src="https://img.shields.io/github/v/release/rtk-ai/rtk" alt="Release"></a>
+  <a href="https://github.com/dioptx/rtk-plus/actions"><img src="https://github.com/dioptx/rtk-plus/workflows/Security%20Check/badge.svg" alt="CI"></a>
+  <a href="https://github.com/dioptx/rtk-plus/releases"><img src="https://img.shields.io/github/v/release/dioptx/rtk-plus" alt="Release"></a>
   <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
-  <a href="https://discord.gg/gFwRPEKq4p"><img src="https://img.shields.io/discord/1478373640461488159?label=Discord&logo=discord" alt="Discord"></a>
-  <a href="https://formulae.brew.sh/formula/rtk"><img src="https://img.shields.io/homebrew/v/rtk" alt="Homebrew"></a>
 </p>
 
 <p align="center">
-  <a href="https://www.rtk-ai.app">Website</a> &bull;
   <a href="#installation">Install</a> &bull;
   <a href="docs/TROUBLESHOOTING.md">Troubleshooting</a> &bull;
   <a href="ARCHITECTURE.md">Architecture</a> &bull;
-  <a href="https://discord.gg/gFwRPEKq4p">Discord</a>
+  <a href="#upstream">Upstream</a>
 </p>
 
 <p align="center">
@@ -33,7 +30,12 @@
 
 ---
 
-rtk filters and compresses command outputs before they reach your LLM context. Single Rust binary, zero dependencies, <10ms overhead.
+> **This is an extended fork of [rtk-ai/rtk](https://github.com/rtk-ai/rtk)** (Rust Token Killer) by Patrick Szymkowiak.
+> All credit for the original project goes to the upstream maintainers.
+> This fork adds extra command filters, broader pattern coverage, and quality-of-life fixes.
+> The binary is still called `rtk` for full compatibility with existing hooks and workflows.
+
+rtk-plus filters and compresses command outputs before they reach your LLM context. Single Rust binary, zero dependencies, <10ms overhead.
 
 ## Token Savings (30-min Claude Code Session)
 
@@ -57,16 +59,10 @@ rtk filters and compresses command outputs before they reach your LLM context. S
 
 ## Installation
 
-### Homebrew (recommended)
-
-```bash
-brew install rtk
-```
-
 ### Quick Install (Linux/macOS)
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/rtk-ai/rtk/refs/heads/master/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/dioptx/rtk-plus/refs/heads/master/install.sh | sh
 ```
 
 > Installs to `~/.local/bin`. Add to PATH if needed:
@@ -77,12 +73,12 @@ curl -fsSL https://raw.githubusercontent.com/rtk-ai/rtk/refs/heads/master/instal
 ### Cargo
 
 ```bash
-cargo install --git https://github.com/rtk-ai/rtk
+cargo install --git https://github.com/dioptx/rtk-plus
 ```
 
 ### Pre-built Binaries
 
-Download from [releases](https://github.com/rtk-ai/rtk/releases):
+Download from [releases](https://github.com/dioptx/rtk-plus/releases):
 - macOS: `rtk-x86_64-apple-darwin.tar.gz` / `rtk-aarch64-apple-darwin.tar.gz`
 - Linux: `rtk-x86_64-unknown-linux-musl.tar.gz` / `rtk-aarch64-unknown-linux-gnu.tar.gz`
 - Windows: `rtk-x86_64-pc-windows-msvc.zip`
@@ -90,11 +86,11 @@ Download from [releases](https://github.com/rtk-ai/rtk/releases):
 ### Verify Installation
 
 ```bash
-rtk --version   # Should show "rtk 0.27.1"
+rtk --version   # Should show "rtk-plus 0.27.2"
 rtk gain        # Should show token savings stats
 ```
 
-> **Name collision warning**: Another project named "rtk" (Rust Type Kit) exists on crates.io. If `rtk gain` fails, you have the wrong package. Use `cargo install --git` above instead.
+> **Note**: The upstream project [rtk-ai/rtk](https://github.com/rtk-ai/rtk) is also available via `brew install rtk` and crates.io. This fork (`rtk-plus`) is installed separately via the methods above.
 
 ## Quick Start
 
@@ -339,8 +335,7 @@ FAILED: 2/15 tests
 
 ```bash
 rtk init -g --uninstall     # Remove hook, RTK.md, settings.json entry
-cargo uninstall rtk          # Remove binary
-brew uninstall rtk           # If installed via Homebrew
+cargo uninstall rtk-plus     # Remove binary
 ```
 
 ## Documentation
@@ -352,11 +347,28 @@ brew uninstall rtk           # If installed via Homebrew
 - **[AUDIT_GUIDE.md](docs/AUDIT_GUIDE.md)** - Token savings analytics guide
 
 
+## Upstream
+
+This project is a fork of **[rtk-ai/rtk](https://github.com/rtk-ai/rtk)** (Rust Token Killer) created by Patrick Szymkowiak. All credit for the core architecture, filtering strategies, and CLI design goes to the original project.
+
+### What rtk-plus adds
+
+- **17 additional command patterns**: make, sqlite3, lsof, ps, du, df, bq, jq, bat/less/more, extended docker compose, docker exec, npm test, pnpm/yarn/bun test, cargo install/nextest, pgrep, pkill
+- **Broader regex coverage**: Extended git, npm, pip, and pytest patterns
+- **Git argument parsing fix** (PR #5): Proper `trailing_var_arg` for git flags
+- **Modern JS/TS tooling**: pnpm, vitest, Next.js, TypeScript, Playwright, Prisma filters
+- **Python & Go support**: ruff, pytest, pip, go test/build/vet, golangci-lint
+- **Quote-aware hook rewriting**: SSH commands with quoted arguments handled correctly
+
+### Upstream compatibility
+
+rtk-plus tracks upstream releases and merges regularly. The binary is named `rtk` for full backward compatibility with existing hooks, CLAUDE.md references, and settings.json entries.
+
 ## Contributing
 
 Contributions welcome! See the **[Contributing Guide](CONTRIBUTING.md)** for branch naming, PR process, testing requirements, and coding practices.
 
-Join the community on [Discord](https://discord.gg/pvHdzAec).
+For upstream contributions, please submit PRs to [rtk-ai/rtk](https://github.com/rtk-ai/rtk).
 
 ## License
 
@@ -364,6 +376,5 @@ MIT License - see [LICENSE](LICENSE) for details.
 
 ## Contact
 
-- Website: https://www.rtk-ai.app
-- Email: contact@rtk-ai.app
-- Issues: https://github.com/rtk-ai/rtk/issues
+- Upstream: https://github.com/rtk-ai/rtk
+- Fork issues: https://github.com/dioptx/rtk-plus/issues

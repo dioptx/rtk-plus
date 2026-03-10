@@ -1,25 +1,22 @@
 <p align="center">
-  <img src="https://avatars.githubusercontent.com/u/258253854?v=4" alt="RTK - Rust Token Killer" width="500">
+  <img src="https://avatars.githubusercontent.com/u/258253854?v=4" alt="rtk-plus" width="500">
 </p>
 
 <p align="center">
-  <strong>Proxy CLI de alto rendimiento que reduce el consumo de tokens LLM en un 60-90%</strong>
+  <strong>Fork extendido de RTK — Proxy CLI que reduce el consumo de tokens LLM en un 60-90%</strong>
 </p>
 
 <p align="center">
-  <a href="https://github.com/rtk-ai/rtk/actions"><img src="https://github.com/rtk-ai/rtk/workflows/Security%20Check/badge.svg" alt="CI"></a>
-  <a href="https://github.com/rtk-ai/rtk/releases"><img src="https://img.shields.io/github/v/release/rtk-ai/rtk" alt="Release"></a>
+  <a href="https://github.com/dioptx/rtk-plus/actions"><img src="https://github.com/dioptx/rtk-plus/workflows/Security%20Check/badge.svg" alt="CI"></a>
+  <a href="https://github.com/dioptx/rtk-plus/releases"><img src="https://img.shields.io/github/v/release/dioptx/rtk-plus" alt="Release"></a>
   <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
-  <a href="https://discord.gg/gFwRPEKq4p"><img src="https://img.shields.io/discord/1478373640461488159?label=Discord&logo=discord" alt="Discord"></a>
-  <a href="https://formulae.brew.sh/formula/rtk"><img src="https://img.shields.io/homebrew/v/rtk" alt="Homebrew"></a>
 </p>
 
 <p align="center">
-  <a href="https://www.rtk-ai.app">Sitio web</a> &bull;
   <a href="#instalacion">Instalar</a> &bull;
   <a href="docs/TROUBLESHOOTING.md">Solucion de problemas</a> &bull;
   <a href="ARCHITECTURE.md">Arquitectura</a> &bull;
-  <a href="https://discord.gg/gFwRPEKq4p">Discord</a>
+  <a href="https://github.com/rtk-ai/rtk">Upstream</a>
 </p>
 
 <p align="center">
@@ -33,7 +30,10 @@
 
 ---
 
-rtk filtra y comprime las salidas de comandos antes de que lleguen al contexto de tu LLM. Binario Rust unico, cero dependencias, <10ms de overhead.
+> **Este es un fork extendido de [rtk-ai/rtk](https://github.com/rtk-ai/rtk)** (Rust Token Killer).
+> El binario se llama `rtk` para compatibilidad total con hooks y workflows existentes.
+
+rtk-plus filtra y comprime las salidas de comandos antes de que lleguen al contexto de tu LLM. Binario Rust unico, cero dependencias, <10ms de overhead.
 
 ## Ahorro de tokens (sesion de 30 min en Claude Code)
 
@@ -48,28 +48,22 @@ rtk filtra y comprime las salidas de comandos antes de que lleguen al contexto d
 
 ## Instalacion
 
-### Homebrew (recomendado)
-
-```bash
-brew install rtk
-```
-
 ### Instalacion rapida (Linux/macOS)
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/rtk-ai/rtk/refs/heads/master/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/dioptx/rtk-plus/refs/heads/master/install.sh | sh
 ```
 
 ### Cargo
 
 ```bash
-cargo install --git https://github.com/rtk-ai/rtk
+cargo install --git https://github.com/dioptx/rtk-plus
 ```
 
 ### Verificacion
 
 ```bash
-rtk --version   # Debe mostrar "rtk 0.27.x"
+rtk --version   # Debe mostrar "rtk-plus 0.27.x"
 rtk gain        # Debe mostrar estadisticas de ahorro
 ```
 
@@ -150,9 +144,9 @@ rtk discover                    # Descubrir ahorros perdidos
 
 ## Contribuir
 
-Las contribuciones son bienvenidas. Abre un issue o PR en [GitHub](https://github.com/rtk-ai/rtk).
+Las contribuciones son bienvenidas. Abre un issue o PR en [GitHub](https://github.com/dioptx/rtk-plus).
 
-Unete a la comunidad en [Discord](https://discord.gg/pvHdzAec).
+Para contribuciones al proyecto original, envia PRs a [rtk-ai/rtk](https://github.com/rtk-ai/rtk).
 
 ## Licencia
 

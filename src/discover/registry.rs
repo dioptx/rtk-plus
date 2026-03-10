@@ -1065,7 +1065,7 @@ mod tests {
     #[test]
     fn test_classify_npm_view() {
         assert_eq!(
-            classify_command("npm view @dioptx/mcp-atom-of-thoughts"),
+            classify_command("npm view @example/some-package"),
             Classification::Supported {
                 rtk_equivalent: "rtk npm",
                 category: "PackageManager",

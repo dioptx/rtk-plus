@@ -1,25 +1,22 @@
 <p align="center">
-  <img src="https://avatars.githubusercontent.com/u/258253854?v=4" alt="RTK - Rust Token Killer" width="500">
+  <img src="https://avatars.githubusercontent.com/u/258253854?v=4" alt="rtk-plus" width="500">
 </p>
 
 <p align="center">
-  <strong>高性能 CLI 代理，将 LLM token 消耗降低 60-90%</strong>
+  <strong>RTK 的扩展分支 — 将 LLM token 消耗降低 60-90% 的高性能 CLI 代理</strong>
 </p>
 
 <p align="center">
-  <a href="https://github.com/rtk-ai/rtk/actions"><img src="https://github.com/rtk-ai/rtk/workflows/Security%20Check/badge.svg" alt="CI"></a>
-  <a href="https://github.com/rtk-ai/rtk/releases"><img src="https://img.shields.io/github/v/release/rtk-ai/rtk" alt="Release"></a>
+  <a href="https://github.com/dioptx/rtk-plus/actions"><img src="https://github.com/dioptx/rtk-plus/workflows/Security%20Check/badge.svg" alt="CI"></a>
+  <a href="https://github.com/dioptx/rtk-plus/releases"><img src="https://img.shields.io/github/v/release/dioptx/rtk-plus" alt="Release"></a>
   <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
-  <a href="https://discord.gg/gFwRPEKq4p"><img src="https://img.shields.io/discord/1478373640461488159?label=Discord&logo=discord" alt="Discord"></a>
-  <a href="https://formulae.brew.sh/formula/rtk"><img src="https://img.shields.io/homebrew/v/rtk" alt="Homebrew"></a>
 </p>
 
 <p align="center">
-  <a href="https://www.rtk-ai.app">官网</a> &bull;
   <a href="#安装">安装</a> &bull;
   <a href="docs/TROUBLESHOOTING.md">故障排除</a> &bull;
   <a href="ARCHITECTURE.md">架构</a> &bull;
-  <a href="https://discord.gg/gFwRPEKq4p">Discord</a>
+  <a href="https://github.com/rtk-ai/rtk">上游项目</a>
 </p>
 
 <p align="center">
@@ -33,7 +30,10 @@
 
 ---
 
-rtk 在命令输出到达 LLM 上下文之前进行过滤和压缩。单一 Rust 二进制文件，零依赖，<10ms 开销。
+> **这是 [rtk-ai/rtk](https://github.com/rtk-ai/rtk)**（Rust Token Killer）的扩展分支。
+> 二进制文件仍然命名为 `rtk`，完全兼容现有的 hooks 和工作流。
+
+rtk-plus 在命令输出到达 LLM 上下文之前进行过滤和压缩。单一 Rust 二进制文件，零依赖，<10ms 开销。
 
 ## Token 节省（30 分钟 Claude Code 会话）
 
@@ -49,28 +49,22 @@ rtk 在命令输出到达 LLM 上下文之前进行过滤和压缩。单一 Rust
 
 ## 安装
 
-### Homebrew（推荐）
-
-```bash
-brew install rtk
-```
-
 ### 快速安装（Linux/macOS）
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/rtk-ai/rtk/refs/heads/master/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/dioptx/rtk-plus/refs/heads/master/install.sh | sh
 ```
 
 ### Cargo
 
 ```bash
-cargo install --git https://github.com/rtk-ai/rtk
+cargo install --git https://github.com/dioptx/rtk-plus
 ```
 
 ### 验证
 
 ```bash
-rtk --version   # 应显示 "rtk 0.27.x"
+rtk --version   # 应显示 "rtk-plus 0.27.x"
 rtk gain        # 应显示 token 节省统计
 ```
 
@@ -158,9 +152,9 @@ rtk discover                    # 发现遗漏的节省机会
 
 ## 贡献
 
-欢迎贡献！请在 [GitHub](https://github.com/rtk-ai/rtk) 上提交 issue 或 PR。
+欢迎贡献！请在 [GitHub](https://github.com/dioptx/rtk-plus) 上提交 issue 或 PR。
 
-加入 [Discord](https://discord.gg/pvHdzAec) 社区。
+如需为上游项目贡献，请提交 PR 到 [rtk-ai/rtk](https://github.com/rtk-ai/rtk)。
 
 ## 许可证
 

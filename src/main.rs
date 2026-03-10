@@ -72,8 +72,8 @@ use std::path::{Path, PathBuf};
 #[command(
     name = "rtk",
     version,
-    about = "Rust Token Killer - Minimize LLM token consumption",
-    long_about = "A high-performance CLI proxy designed to filter and summarize system outputs before they reach your LLM context."
+    about = "rtk-plus - Extended fork of Rust Token Killer",
+    long_about = "An extended fork of RTK (Rust Token Killer) - high-performance CLI proxy to filter and summarize system outputs before they reach your LLM context.\n\nUpstream: https://github.com/rtk-ai/rtk"
 )]
 struct Cli {
     #[command(subcommand)]

@@ -1,71 +1,36 @@
-# RTK Installation Guide - For AI Coding Assistants
+# rtk-plus Installation Guide
 
-## ⚠️ Name Collision Warning
+> rtk-plus is an extended fork of [rtk-ai/rtk](https://github.com/rtk-ai/rtk). The binary is named `rtk` for backward compatibility.
 
-**There are TWO completely different projects named "rtk":**
-
-1. ✅ **Rust Token Killer** (this project) - LLM token optimizer
-   - Repos: `rtk-ai/rtk`
-   - Has `rtk gain` command for token savings stats
-
-2. ❌ **Rust Type Kit** (reachingforthejack/rtk) - DIFFERENT PROJECT
-   - Rust codebase query tool and type generator
-   - **DO NOT install if you want token optimization**
-
-## Pre-Installation Check (REQUIRED)
-
-**AI assistants should ALWAYS verify if RTK is already installed before attempting installation.**
+## Pre-Installation Check
 
 ```bash
-# Check if RTK is installed
+# Check if rtk is already installed
 rtk --version
-
-# CRITICAL: Verify it's the Token Killer (not Type Kit)
-rtk gain    # Should show token savings stats, NOT "command not found"
-
-# Check installation path
+rtk gain    # Should show token savings stats
 which rtk
 ```
 
-If `rtk gain` works, you have the **correct** RTK installed. **DO NOT reinstall**. Skip to "Project Initialization".
+If `rtk gain` works, you already have rtk installed. To upgrade to rtk-plus, uninstall the existing version first.
 
-If `rtk gain` fails but `rtk --version` succeeds, you have the **wrong** RTK (Type Kit). Uninstall and reinstall the correct one (see below).
-
-## Installation (only if RTK not available or wrong RTK installed)
-
-### Step 0: Uninstall Wrong RTK (if needed)
-
-If you accidentally installed Rust Type Kit:
-
-```bash
-cargo uninstall rtk
-```
+## Installation
 
 ### Quick Install (Linux/macOS)
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/rtk-ai/rtk/master/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/dioptx/rtk-plus/master/install.sh | sh
 ```
 
-After installation, **verify you have the correct rtk**:
-```bash
-rtk gain  # Must show token savings stats (not "command not found")
-```
-
-### Alternative: Manual Installation
+### Cargo
 
 ```bash
-# From rtk-ai repository (NOT reachingforthejack!)
-cargo install --git https://github.com/rtk-ai/rtk
-
-# OR (if published and correct on crates.io)
-cargo install rtk
-
-# ALWAYS VERIFY after installation
-rtk gain  # MUST show token savings, not "command not found"
+cargo install --git https://github.com/dioptx/rtk-plus
 ```
 
-⚠️ **WARNING**: `cargo install rtk` from crates.io might install the wrong package. Always verify with `rtk gain`.
+After installation, verify:
+```bash
+rtk gain  # Must show token savings stats
+```
 
 ## Project Initialization
 
@@ -179,7 +144,7 @@ rtk init --show
 ### First-Time User (Recommended)
 ```bash
 # 1. Install RTK
-cargo install --git https://github.com/rtk-ai/rtk
+cargo install --git https://github.com/dioptx/rtk-plus
 rtk gain  # Verify (must show token stats)
 
 # 2. Setup with prompts
@@ -261,12 +226,7 @@ rtk init -g --uninstall
 
 ```bash
 # If installed via cargo
-cargo uninstall rtk
-
-# If installed via package manager
-brew uninstall rtk          # macOS Homebrew
-sudo apt remove rtk         # Debian/Ubuntu
-sudo dnf remove rtk         # Fedora/RHEL
+cargo uninstall rtk-plus
 ```
 
 ### Restore from Backup (if needed)
@@ -369,13 +329,9 @@ cargo install --path . --force
 
 ## Support and Contributing
 
-- **Website**: https://www.rtk-ai.app
-- **Contact**: contact@rtk-ai.app
+- **Upstream**: https://github.com/rtk-ai/rtk
+- **Fork issues**: https://github.com/dioptx/rtk-plus/issues
 - **Troubleshooting**: See [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) for common issues
-- **GitHub issues**: https://github.com/rtk-ai/rtk/issues
-- **Pull Requests**: https://github.com/rtk-ai/rtk/pulls
-
-⚠️ **If you installed the wrong rtk (Type Kit)**, see [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md#problem-rtk-gain-command-not-found)
 
 ## AI Assistant Checklist
 

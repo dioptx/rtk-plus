@@ -1,25 +1,22 @@
 <p align="center">
-  <img src="https://avatars.githubusercontent.com/u/258253854?v=4" alt="RTK - Rust Token Killer" width="500">
+  <img src="https://avatars.githubusercontent.com/u/258253854?v=4" alt="rtk-plus" width="500">
 </p>
 
 <p align="center">
-  <strong>LLM 토큰 소비를 60-90% 줄이는 고성능 CLI 프록시</strong>
+  <strong>RTK의 확장 포크 — LLM 토큰 소비를 60-90% 줄이는 고성능 CLI 프록시</strong>
 </p>
 
 <p align="center">
-  <a href="https://github.com/rtk-ai/rtk/actions"><img src="https://github.com/rtk-ai/rtk/workflows/Security%20Check/badge.svg" alt="CI"></a>
-  <a href="https://github.com/rtk-ai/rtk/releases"><img src="https://img.shields.io/github/v/release/rtk-ai/rtk" alt="Release"></a>
+  <a href="https://github.com/dioptx/rtk-plus/actions"><img src="https://github.com/dioptx/rtk-plus/workflows/Security%20Check/badge.svg" alt="CI"></a>
+  <a href="https://github.com/dioptx/rtk-plus/releases"><img src="https://img.shields.io/github/v/release/dioptx/rtk-plus" alt="Release"></a>
   <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
-  <a href="https://discord.gg/gFwRPEKq4p"><img src="https://img.shields.io/discord/1478373640461488159?label=Discord&logo=discord" alt="Discord"></a>
-  <a href="https://formulae.brew.sh/formula/rtk"><img src="https://img.shields.io/homebrew/v/rtk" alt="Homebrew"></a>
 </p>
 
 <p align="center">
-  <a href="https://www.rtk-ai.app">웹사이트</a> &bull;
   <a href="#설치">설치</a> &bull;
   <a href="docs/TROUBLESHOOTING.md">문제 해결</a> &bull;
   <a href="ARCHITECTURE.md">아키텍처</a> &bull;
-  <a href="https://discord.gg/gFwRPEKq4p">Discord</a>
+  <a href="https://github.com/rtk-ai/rtk">업스트림</a>
 </p>
 
 <p align="center">
@@ -33,7 +30,10 @@
 
 ---
 
-rtk는 명령 출력이 LLM 컨텍스트에 도달하기 전에 필터링하고 압축합니다. 단일 Rust 바이너리, 의존성 없음, 10ms 미만의 오버헤드.
+> **[rtk-ai/rtk](https://github.com/rtk-ai/rtk)**(Rust Token Killer)의 확장 포크입니다.
+> 바이너리 이름은 기존 훅 및 워크플로우와의 호환성을 위해 `rtk`로 유지됩니다.
+
+rtk-plus는 명령 출력이 LLM 컨텍스트에 도달하기 전에 필터링하고 압축합니다. 단일 Rust 바이너리, 의존성 없음, 10ms 미만의 오버헤드.
 
 ## 토큰 절약 (30분 Claude Code 세션)
 
@@ -48,28 +48,22 @@ rtk는 명령 출력이 LLM 컨텍스트에 도달하기 전에 필터링하고 
 
 ## 설치
 
-### Homebrew (권장)
-
-```bash
-brew install rtk
-```
-
 ### 빠른 설치 (Linux/macOS)
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/rtk-ai/rtk/refs/heads/master/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/dioptx/rtk-plus/refs/heads/master/install.sh | sh
 ```
 
 ### Cargo
 
 ```bash
-cargo install --git https://github.com/rtk-ai/rtk
+cargo install --git https://github.com/dioptx/rtk-plus
 ```
 
 ### 확인
 
 ```bash
-rtk --version   # "rtk 0.27.x" 표시되어야 함
+rtk --version   # "rtk-plus 0.27.x" 표시되어야 함
 rtk gain        # 토큰 절약 통계 표시되어야 함
 ```
 
@@ -150,9 +144,9 @@ rtk discover                    # 놓친 절약 기회 발견
 
 ## 기여
 
-기여를 환영합니다! [GitHub](https://github.com/rtk-ai/rtk)에서 issue 또는 PR을 생성해 주세요.
+기여를 환영합니다! [GitHub](https://github.com/dioptx/rtk-plus)에서 issue 또는 PR을 생성해 주세요.
 
-[Discord](https://discord.gg/pvHdzAec) 커뮤니티에 참여하세요.
+업스트림 프로젝트에 기여하려면 [rtk-ai/rtk](https://github.com/rtk-ai/rtk)에 PR을 제출하세요.
 
 ## 라이선스
 

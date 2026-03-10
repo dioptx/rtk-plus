@@ -1,15 +1,19 @@
 [package]
-name = "rtk"
+name = "rtk-plus"
 version = "0.27.2"
 edition = "2021"
-authors = ["Patrick Szymkowiak"]
-description = "Rust Token Killer - High-performance CLI proxy to minimize LLM token consumption"
+authors = ["Patrick Szymkowiak", "Yoryos Vallianos"]
+description = "Extended fork of RTK (Rust Token Killer) - CLI proxy to minimize LLM token consumption"
 license = "MIT"
-homepage = "https://www.rtk-ai.app"
-repository = "https://github.com/rtk-ai/rtk"
+homepage = "https://github.com/dioptx/rtk-plus"
+repository = "https://github.com/dioptx/rtk-plus"
 readme = "README.md"
 keywords = ["cli", "llm", "token", "filter", "productivity"]
 categories = ["command-line-utilities", "development-tools"]
+
+[[bin]]
+name = "rtk"
+path = "src/main.rs"
 
 [dependencies]
 clap = { version = "4", features = ["derive"] }
@@ -45,7 +49,7 @@ strip = true
 maintainer = "Patrick Szymkowiak"
 copyright = "2024 Patrick Szymkowiak"
 license-file = ["LICENSE", "0"]
-extended-description = "rtk filters and compresses command outputs before they reach your LLM context, saving 60-90% of tokens."
+extended-description = "rtk-plus filters and compresses command outputs before they reach your LLM context, saving 60-90% of tokens."
 section = "utility"
 priority = "optional"
 assets = [

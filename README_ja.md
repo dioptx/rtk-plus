@@ -1,25 +1,22 @@
 <p align="center">
-  <img src="https://avatars.githubusercontent.com/u/258253854?v=4" alt="RTK - Rust Token Killer" width="500">
+  <img src="https://avatars.githubusercontent.com/u/258253854?v=4" alt="rtk-plus" width="500">
 </p>
 
 <p align="center">
-  <strong>LLM トークン消費を 60-90% 削減する高性能 CLI プロキシ</strong>
+  <strong>RTK の拡張フォーク — LLM トークン消費を 60-90% 削減する高性能 CLI プロキシ</strong>
 </p>
 
 <p align="center">
-  <a href="https://github.com/rtk-ai/rtk/actions"><img src="https://github.com/rtk-ai/rtk/workflows/Security%20Check/badge.svg" alt="CI"></a>
-  <a href="https://github.com/rtk-ai/rtk/releases"><img src="https://img.shields.io/github/v/release/rtk-ai/rtk" alt="Release"></a>
+  <a href="https://github.com/dioptx/rtk-plus/actions"><img src="https://github.com/dioptx/rtk-plus/workflows/Security%20Check/badge.svg" alt="CI"></a>
+  <a href="https://github.com/dioptx/rtk-plus/releases"><img src="https://img.shields.io/github/v/release/dioptx/rtk-plus" alt="Release"></a>
   <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
-  <a href="https://discord.gg/gFwRPEKq4p"><img src="https://img.shields.io/discord/1478373640461488159?label=Discord&logo=discord" alt="Discord"></a>
-  <a href="https://formulae.brew.sh/formula/rtk"><img src="https://img.shields.io/homebrew/v/rtk" alt="Homebrew"></a>
 </p>
 
 <p align="center">
-  <a href="https://www.rtk-ai.app">ウェブサイト</a> &bull;
   <a href="#インストール">インストール</a> &bull;
   <a href="docs/TROUBLESHOOTING.md">トラブルシューティング</a> &bull;
   <a href="ARCHITECTURE.md">アーキテクチャ</a> &bull;
-  <a href="https://discord.gg/gFwRPEKq4p">Discord</a>
+  <a href="https://github.com/rtk-ai/rtk">上流プロジェクト</a>
 </p>
 
 <p align="center">
@@ -33,7 +30,10 @@
 
 ---
 
-rtk はコマンド出力を LLM コンテキストに届く前にフィルタリング・圧縮します。単一の Rust バイナリ、依存関係ゼロ、オーバーヘッド 10ms 未満。
+> **[rtk-ai/rtk](https://github.com/rtk-ai/rtk)**（Rust Token Killer）の拡張フォークです。
+> バイナリ名は既存のフックとワークフローとの完全な互換性のために `rtk` のままです。
+
+rtk-plus はコマンド出力を LLM コンテキストに届く前にフィルタリング・圧縮します。単一の Rust バイナリ、依存関係ゼロ、オーバーヘッド 10ms 未満。
 
 ## トークン節約（30分の Claude Code セッション）
 
@@ -48,28 +48,22 @@ rtk はコマンド出力を LLM コンテキストに届く前にフィルタ�
 
 ## インストール
 
-### Homebrew（推奨）
-
-```bash
-brew install rtk
-```
-
 ### クイックインストール（Linux/macOS）
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/rtk-ai/rtk/refs/heads/master/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/dioptx/rtk-plus/refs/heads/master/install.sh | sh
 ```
 
 ### Cargo
 
 ```bash
-cargo install --git https://github.com/rtk-ai/rtk
+cargo install --git https://github.com/dioptx/rtk-plus
 ```
 
 ### 確認
 
 ```bash
-rtk --version   # "rtk 0.27.x" と表示されるはず
+rtk --version   # "rtk-plus 0.27.x" と表示されるはず
 rtk gain        # トークン節約統計が表示されるはず
 ```
 
@@ -150,9 +144,9 @@ rtk discover                    # 見逃した節約機会を発見
 
 ## コントリビュート
 
-コントリビューション歓迎！[GitHub](https://github.com/rtk-ai/rtk) で issue または PR を作成してください。
+コントリビューション歓迎！[GitHub](https://github.com/dioptx/rtk-plus) で issue または PR を作成してください。
 
-[Discord](https://discord.gg/pvHdzAec) コミュニティに参加。
+上流プロジェクトへの貢献は [rtk-ai/rtk](https://github.com/rtk-ai/rtk) に PR を提出してください。
 
 ## ライセンス
 

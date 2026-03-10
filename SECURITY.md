@@ -1,10 +1,13 @@
 # Security Policy
 
+> rtk-plus is an extended fork of [rtk-ai/rtk](https://github.com/rtk-ai/rtk). For vulnerabilities in the core project, please report to the upstream maintainers.
+
 ## Reporting a Vulnerability
 
-If you discover a security vulnerability in RTK, please report it to the maintainers privately:
+If you discover a security vulnerability in rtk-plus, please report it privately:
 
-- **Email**: security@rtk-ai.dev (or create a private security advisory on GitHub)
+- **Fork issues**: Create a private security advisory on [GitHub](https://github.com/dioptx/rtk-plus/security)
+- **Upstream**: security@rtk-ai.dev
 - **Response time**: We aim to acknowledge reports within 48 hours
 - **Disclosure**: We follow responsible disclosure practices (90-day embargo)
 
@@ -208,9 +211,9 @@ Critical vulnerabilities (remote code execution, data exfiltration) may be fast-
 
 ## Contact
 
-- **Security issues**: security@rtk-ai.dev
-- **General questions**: https://github.com/rtk-ai/rtk/discussions
-- **Maintainers**: @FlorianBruniaux (active fork maintainer)
+- **Security issues**: Create a private advisory on [GitHub](https://github.com/dioptx/rtk-plus/security)
+- **Upstream security**: security@rtk-ai.dev
+- **Upstream maintainers**: @rtk-ai
 
 ---
 

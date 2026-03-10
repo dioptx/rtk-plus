@@ -4,19 +4,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**rtk (Rust Token Killer)** is a high-performance CLI proxy that minimizes LLM token consumption by filtering and compressing command outputs. It achieves 60-90% token savings on common development operations through smart filtering, grouping, truncation, and deduplication.
+**rtk-plus** is an extended fork of [rtk (Rust Token Killer)](https://github.com/rtk-ai/rtk), a high-performance CLI proxy that minimizes LLM token consumption by filtering and compressing command outputs. It achieves 60-90% token savings on common development operations through smart filtering, grouping, truncation, and deduplication.
 
-This is a fork with critical fixes for git argument parsing and modern JavaScript stack support (pnpm, vitest, Next.js, TypeScript, Playwright, Prisma).
-
-### ⚠️ Name Collision Warning
-
-**Two different "rtk" projects exist:**
-- ✅ **This project**: Rust Token Killer (rtk-ai/rtk)
-- ❌ **reachingforthejack/rtk**: Rust Type Kit (DIFFERENT - generates Rust types)
+This fork adds 17 additional command patterns, broader regex coverage, git argument parsing fixes, and modern JavaScript/Python/Go stack support.
 
 **Verify correct installation:**
 ```bash
-rtk --version  # Should show "rtk 0.27.1" (or newer)
+rtk --version  # Should show "rtk-plus 0.27.2" (or newer)
 rtk gain       # Should show token savings stats (NOT "command not found")
 ```
 

@@ -1,18 +1,20 @@
-# Contributing to rtk
+# Contributing to rtk-plus
 
-**Welcome!** We appreciate your interest in contributing to rtk.
+**Welcome!** We appreciate your interest in contributing to rtk-plus.
+
+> rtk-plus is an extended fork of [rtk-ai/rtk](https://github.com/rtk-ai/rtk). For contributions to the core project, please submit PRs upstream.
 
 ## Quick Links
 
 - [Report an Issue](../../issues/new)
 - [Open Pull Requests](../../pulls)
-- [Start a Discussion](../../discussions)
+- [Upstream Project](https://github.com/rtk-ai/rtk)
 
 ---
 
-## What is rtk?
+## What is rtk-plus?
 
-**rtk (Rust Token Killer)** is a coding agent proxy that cuts noise from command outputs. It filters and compresses CLI output before it reaches your LLM context, saving 60-90% of tokens on common operations. The vision is to make AI-assisted development faster and cheaper by eliminating unnecessary token consumption.
+**rtk-plus** is an extended fork of [rtk (Rust Token Killer)](https://github.com/rtk-ai/rtk), a coding agent proxy that cuts noise from command outputs. It filters and compresses CLI output before it reaches your LLM context, saving 60-90% of tokens on common operations. This fork adds additional command patterns, broader regex coverage, and quality-of-life fixes.
 
 ---
 
@@ -196,4 +198,4 @@ This protects RTK's shell execution capabilities against injection attacks and s
 
 ---
 
-**Thank you for contributing to rtk!**
+**Thank you for contributing to rtk-plus!**

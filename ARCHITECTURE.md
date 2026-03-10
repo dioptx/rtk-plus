@@ -1,6 +1,6 @@
-# rtk Architecture Documentation
+# rtk-plus Architecture Documentation
 
-> **rtk (Rust Token Killer)** - A high-performance CLI proxy that minimizes LLM token consumption through intelligent output filtering and compression.
+> **rtk-plus** — Extended fork of [rtk (Rust Token Killer)](https://github.com/rtk-ai/rtk). A high-performance CLI proxy that minimizes LLM token consumption through intelligent output filtering and compression.
 
 This document provides a comprehensive architectural overview of rtk, including system design, data flows, module organization, and implementation patterns.
 

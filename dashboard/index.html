@@ -62,11 +62,71 @@
   .example-box h4 { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px; }
   .example-box pre { font-size: 0.75rem; color: var(--text); white-space: pre-wrap; word-break: break-all; line-height: 1.5; margin: 0; }
   @media (max-width: 640px) { .example-content { grid-template-columns: 1fr; } }
+
+  /* 5th KPI color */
+  .kpi-value.purple { color: var(--purple); }
+
+  /* Jump link */
+  .jump-link { color: var(--muted); font-size: 0.8rem; text-decoration: none; border-bottom: 1px dashed var(--border); transition: color 0.15s; }
+  .jump-link:hover { color: var(--blue); }
+
+  /* Command Catalog */
+  .catalog { margin-top: 32px; padding-bottom: 40px; }
+  .catalog > h2 { font-size: 1.25rem; font-weight: 600; margin-bottom: 4px; }
+  .catalog-sub { color: var(--muted); font-size: 0.875rem; margin-bottom: 20px; }
+  .catalog-search {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    color: var(--text); padding: 10px 16px; font-size: 0.875rem;
+    width: 100%; max-width: 400px; margin-bottom: 20px;
+  }
+  .catalog-search::placeholder { color: var(--muted); }
+  .catalog-search:focus { outline: none; border-color: var(--blue); }
+
+  .cat-group { margin-bottom: 12px; }
+  .cat-group.hidden { display: none; }
+  .cat-header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 16px; background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; cursor: pointer; transition: background 0.15s;
+  }
+  .cat-header:hover { background: rgba(255,255,255,0.03); }
+  .cat-header.open { border-radius: 10px 10px 0 0; }
+  .cat-header h3 { font-size: 0.9rem; font-weight: 600; flex: 1; margin: 0; }
+  .cat-badge { font-size: 0.7rem; background: rgba(255,255,255,0.08); padding: 2px 8px; border-radius: 12px; color: var(--muted); }
+  .cat-savings { font-size: 0.75rem; color: var(--green); font-weight: 500; }
+  .chevron { color: var(--muted); transition: transform 0.2s; font-size: 0.8rem; }
+  .cat-header.open .chevron { transform: rotate(90deg); }
+
+  .cat-body {
+    background: var(--card); border: 1px solid var(--border);
+    border-top: none; border-radius: 0 0 10px 10px;
+    max-height: 0; overflow: hidden; transition: max-height 0.3s ease;
+  }
+  .cat-body.open { max-height: 5000px; }
+  .cmd-entry { padding: 10px 16px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background 0.15s; }
+  .cmd-entry:last-child { border-bottom: none; }
+  .cmd-entry:hover { background: rgba(255,255,255,0.03); }
+  .cmd-entry.hidden { display: none; }
+  .cmd-entry-header { display: flex; align-items: center; gap: 12px; }
+  .cmd-entry-name {
+    font-family: 'SF Mono', 'Fira Code', monospace; font-size: 0.85rem;
+    color: var(--blue); font-weight: 500; min-width: 200px;
+  }
+  .cmd-entry-desc { font-size: 0.8rem; color: var(--muted); flex: 1; }
+  .cmd-entry-savings { font-size: 0.8rem; color: var(--green); font-weight: 600; min-width: 50px; text-align: right; }
+  .cmd-example { max-height: 0; overflow: hidden; transition: max-height 0.3s ease; }
+  .cmd-example.open { max-height: 2000px; padding-top: 8px; }
+
+  @media (max-width: 640px) {
+    .cmd-entry-header { flex-wrap: wrap; }
+    .cmd-entry-name { min-width: 100%; margin-bottom: 4px; }
+    .cat-header { flex-wrap: wrap; gap: 6px; }
+  }
 </style>
 </head>
 <body>
 <h1>RTK Token Dashboard</h1>
-<p class="subtitle">Token savings from RTK command rewriting</p>
+<p class="subtitle">Token savings from RTK command rewriting &nbsp; <a href="#command-catalog" class="jump-link">Browse all commands</a></p>
 
 <div id="loader" class="loader">
   <p>Loading data from <code>data.json</code>...</p>
@@ -87,9 +147,15 @@
     <h2 id="tokenSavingsTitle">Daily Token Savings</h2>
     <div class="chart-wrap"><canvas id="dailyChart"></canvas></div>
   </div>
-  <div class="chart-card">
-    <h2 id="stackedTitle">Daily Savings by Command (Top 10)</h2>
-    <div class="chart-wrap"><canvas id="stackedChart"></canvas></div>
+  <div class="charts-row">
+    <div class="chart-card">
+      <h2 id="stackedTitle">Daily Token Savings by Command (Top 10)</h2>
+      <div class="chart-wrap"><canvas id="stackedChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h2 id="stackedPctTitle">Daily Command Mix % (Top 10)</h2>
+      <div class="chart-wrap"><canvas id="stackedPctChart"></canvas></div>
+    </div>
   </div>
   <div class="charts-row">
     <div class="chart-card">
@@ -107,6 +173,13 @@
       <th>#</th><th>Command</th><th>Count</th><th>Tokens Saved</th><th>Avg Savings</th><th>Avg Time</th>
     </tr></thead><tbody id="top-commands-body"></tbody></table>
   </div>
+</div>
+
+<div class="catalog" id="command-catalog">
+  <h2>Command Catalog</h2>
+  <p class="catalog-sub">All 55+ commands RTK wraps with real before/after examples showing token savings</p>
+  <input type="text" class="catalog-search" id="catalog-search" placeholder="Search commands (e.g., git, docker, pytest...)" oninput="filterCatalog(this.value)">
+  <div id="catalog-body"></div>
 </div>
 
 <script>
@@ -127,7 +200,7 @@ function rgba(cssVarName, alpha) {
 // --- Global state ---
 let globalData = null;
 let currentMode = 'daily';
-const charts = { daily: null, stacked: null, pct: null, commands: null };
+const charts = { daily: null, stacked: null, stackedPct: null, pct: null, commands: null };
 
 function destroyAll() {
   Object.keys(charts).forEach(k => { if (charts[k]) { charts[k].destroy(); charts[k] = null; } });
@@ -139,7 +212,8 @@ function switchMode(mode) {
   document.getElementById('btn-weekly').classList.toggle('active', mode === 'weekly');
   const label = mode === 'daily' ? 'Daily' : 'Weekly';
   document.getElementById('tokenSavingsTitle').textContent = label + ' Token Savings';
-  document.getElementById('stackedTitle').textContent = label + ' Savings by Command (Top 10)';
+  document.getElementById('stackedTitle').textContent = label + ' Token Savings by Command (Top 10)';
+  document.getElementById('stackedPctTitle').textContent = label + ' Command Mix % (Top 10)';
   document.getElementById('pctTitle').textContent = label + ' Savings %';
   document.getElementById('commandsTitle').textContent = label + ' Commands';
   if (globalData) renderCharts(globalData, mode);
@@ -190,6 +264,11 @@ function render(data) {
       <div class="kpi-label">Output Tokens</div>
       <div class="kpi-value amber">${fmt(s.total_output)}</div>
       <div class="kpi-sub">after compression</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Commands Wrapped</div>
+      <div class="kpi-value purple">${COMMAND_CATALOG.reduce((s,c) => s + c.commands.length, 0)}+</div>
+      <div class="kpi-sub">across ${COMMAND_CATALOG.length} ecosystems</div>
     </div>
   `;
 
@@ -250,15 +329,16 @@ function renderCharts(data, mode) {
       responsive: true,
       interaction: { mode: 'index', intersect: false },
       scales: {
-        y: { stacked: true, ticks: { callback: v => fmt(v) }, grid: { color: cssVar('grid') } },
-        x: { grid: { display: false } }
+        y: { stacked: true, ticks: { callback: v => fmt(v), color: cssVar('muted') }, grid: { color: cssVar('grid') }, title: { display: true, text: 'Tokens', color: cssVar('muted'), font: { size: 12 } } },
+        x: { grid: { display: false }, ticks: { color: cssVar('muted') } }
       },
       plugins: { tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${fmt(ctx.raw)}` } } }
     }
   });
 
-  // 2. Stacked command chart
+  // 2. Stacked command charts (absolute + 100%)
   renderStackedChart(data, mode);
+  renderStackedPctChart(data, mode);
 
   // 3. Savings % bar chart
   charts.pct = new Chart(document.getElementById('pctChart'), {
@@ -277,8 +357,8 @@ function renderCharts(data, mode) {
     options: {
       responsive: true,
       scales: {
-        y: { min: 0, max: 100, ticks: { callback: v => v + '%' }, grid: { color: cssVar('grid') } },
-        x: { grid: { display: false } }
+        y: { min: 0, max: 100, ticks: { callback: v => v + '%', color: cssVar('muted') }, grid: { color: cssVar('grid') }, title: { display: true, text: 'Savings %', color: cssVar('muted'), font: { size: 12 } } },
+        x: { grid: { display: false }, ticks: { color: cssVar('muted') } }
       },
       plugins: { tooltip: { callbacks: { label: ctx => ctx.raw.toFixed(1) + '%' } } }
     }
@@ -301,8 +381,8 @@ function renderCharts(data, mode) {
     options: {
       responsive: true,
       scales: {
-        y: { grid: { color: cssVar('grid') } },
-        x: { grid: { display: false } }
+        y: { grid: { color: cssVar('grid') }, ticks: { color: cssVar('muted') }, title: { display: true, text: 'Count', color: cssVar('muted'), font: { size: 12 } } },
+        x: { grid: { display: false }, ticks: { color: cssVar('muted') } }
       }
     }
   });
@@ -370,22 +450,12 @@ function renderStackedChart(data, mode) {
     var lk = dailyLookup;
   }
 
-  // 100% normalization
-  const bucketTotals = {};
-  buckets.forEach(b => {
-    bucketTotals[b] = cmds.reduce((sum, cmd) => sum + (lk[b + '|' + cmd] || 0), 0);
-  });
-
+  // Absolute values (tokens saved by command)
   const cmdColors = getCmdColors();
   const cmdBorders = getCmdBorders();
   const datasets = cmds.map((cmd, i) => ({
     label: cmd.replace('rtk ', ''),
-    data: buckets.map(b => {
-      const total = bucketTotals[b];
-      if (!total) return 0;
-      return ((lk[b + '|' + cmd] || 0) / total) * 100;
-    }),
-    rawData: buckets.map(b => lk[b + '|' + cmd] || 0),
+    data: buckets.map(b => lk[b + '|' + cmd] || 0),
     backgroundColor: cmdColors[i % cmdColors.length],
     borderColor: cmdBorders[i % cmdBorders.length],
     borderWidth: 1, borderRadius: 0, barPercentage: 0.85, categoryPercentage: 0.9,
@@ -398,23 +468,94 @@ function renderStackedChart(data, mode) {
       responsive: true,
       interaction: { mode: 'index', intersect: false },
       scales: {
-        x: { stacked: true, grid: { display: false } },
-        y: { stacked: true, min: 0, max: 100, ticks: { callback: v => v + '%' }, grid: { color: cssVar('grid') } },
+        x: { stacked: true, grid: { display: false }, ticks: { color: cssVar('muted') } },
+        y: {
+          stacked: true,
+          ticks: { callback: v => fmt(v), color: cssVar('muted') },
+          grid: { color: cssVar('grid') },
+          title: { display: true, text: 'Tokens Saved', color: cssVar('muted'), font: { size: 12 } },
+        },
       },
       plugins: {
         tooltip: {
           callbacks: {
             label: ctx => {
               if (ctx.raw === 0) return null;
-              const raw = ctx.dataset.rawData[ctx.dataIndex];
-              return ctx.dataset.label + ': ' + ctx.raw.toFixed(1) + '% (' + fmt(raw) + ')';
+              return ctx.dataset.label + ': ' + fmt(ctx.raw);
             },
             footer: items => {
-              const dateIdx = items[0]?.dataIndex;
-              if (dateIdx == null) return '';
-              const total = items.reduce((s, i) => s + (i.dataset.rawData[i.dataIndex] || 0), 0);
+              const total = items.reduce((s, i) => s + (i.raw || 0), 0);
               return 'Total: ' + fmt(total);
             },
+          }
+        },
+        legend: { position: 'bottom', labels: { boxWidth: 12, padding: 12, font: { size: 11 } } }
+      }
+    }
+  });
+}
+
+function renderStackedPctChart(data, mode) {
+  const dbc = data.daily_by_command || [];
+  if (!dbc.length) return;
+  if (charts.stackedPct) { charts.stackedPct.destroy(); charts.stackedPct = null; }
+
+  const cmdTotals = {};
+  dbc.forEach(r => { cmdTotals[r.command] = (cmdTotals[r.command] || 0) + r.saved_tokens; });
+  const cmds = Object.entries(cmdTotals).sort((a, b) => b[1] - a[1]).slice(0, 10).map(e => e[0]);
+
+  const dailyLookup = {};
+  dbc.forEach(r => { dailyLookup[r.date + '|' + r.command] = r.saved_tokens; });
+  const allDates = [...new Set(dbc.map(r => r.date))].sort();
+
+  let buckets, labels, lk;
+  if (mode === 'weekly') {
+    const weekly = data.weekly || [];
+    buckets = []; labels = [];
+    const lookup = {};
+    weekly.forEach(w => {
+      buckets.push(w.week_start);
+      labels.push(weekLabel(w.week_start));
+      const ws = new Date(w.week_start + 'T00:00:00'), we = new Date(w.week_end + 'T00:00:00');
+      cmds.forEach(cmd => {
+        let sum = 0;
+        allDates.forEach(d => { const dd = new Date(d + 'T00:00:00'); if (dd >= ws && dd <= we) sum += (dailyLookup[d + '|' + cmd] || 0); });
+        lookup[w.week_start + '|' + cmd] = sum;
+      });
+    });
+    lk = lookup;
+  } else {
+    buckets = allDates; labels = allDates.map(d => d.slice(5)); lk = dailyLookup;
+  }
+
+  const bucketTotals = {};
+  buckets.forEach(b => { bucketTotals[b] = cmds.reduce((s, cmd) => s + (lk[b + '|' + cmd] || 0), 0); });
+
+  const cmdColors = getCmdColors(), cmdBorders = getCmdBorders();
+  const datasets = cmds.map((cmd, i) => ({
+    label: cmd.replace('rtk ', ''),
+    data: buckets.map(b => { const t = bucketTotals[b]; return t ? ((lk[b + '|' + cmd] || 0) / t) * 100 : 0; }),
+    rawData: buckets.map(b => lk[b + '|' + cmd] || 0),
+    backgroundColor: cmdColors[i % cmdColors.length],
+    borderColor: cmdBorders[i % cmdBorders.length],
+    borderWidth: 1, borderRadius: 0, barPercentage: 0.85, categoryPercentage: 0.9,
+  }));
+
+  charts.stackedPct = new Chart(document.getElementById('stackedPctChart'), {
+    type: 'bar',
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      interaction: { mode: 'index', intersect: false },
+      scales: {
+        x: { stacked: true, grid: { display: false }, ticks: { color: cssVar('muted') } },
+        y: { stacked: true, min: 0, max: 100, ticks: { callback: v => v + '%', color: cssVar('muted') }, grid: { color: cssVar('grid') }, title: { display: true, text: 'Share %', color: cssVar('muted'), font: { size: 12 } } },
+      },
+      plugins: {
+        tooltip: {
+          callbacks: {
+            label: ctx => { if (ctx.raw === 0) return null; return ctx.dataset.label + ': ' + ctx.raw.toFixed(1) + '% (' + fmt(ctx.dataset.rawData[ctx.dataIndex]) + ')'; },
+            footer: items => { const total = items.reduce((s, i) => s + (i.dataset.rawData[i.dataIndex] || 0), 0); return 'Total: ' + fmt(total); },
           }
         },
         legend: { position: 'bottom', labels: { boxWidth: 12, padding: 12, font: { size: 11 } } }
@@ -522,6 +663,320 @@ function esc(s) {
   return d.innerHTML;
 }
 
+// --- Command Catalog Data ---
+const COMMAND_CATALOG = [
+  { name: 'Git', savings: '59-80%', commands: [
+    { cmd: 'rtk git log', savings: '80%', desc: 'Condense commits to hash + message',
+      before: 'commit 3a7f2b1c9d8e4f5a6b7c8d9e0f1a2b3c\nAuthor: Jane Dev <jane@example.com>\nDate:   Thu Feb 27 14:32:10 2026 +0000\n\n    refactor: extract validation into shared module\n\n    Moved duplicate validation logic from three controllers\n    into a shared validation utility.\n\ncommit 8b4e2a1d6c3f7e9a0b5d8c2f1a4e7b3d\nAuthor: Bob Smith <bob@example.com>\nDate:   Wed Feb 26 09:15:43 2026 +0000\n\n    fix: handle null response in API client\n...',
+      after: '3a7f2b1 refactor: extract validation into shared module\n8b4e2a1 fix: handle null response in API client\n...\ngit log: 10 commits' },
+    { cmd: 'rtk git status', savings: '75%', desc: 'Ultra-compact branch + change summary',
+      before: 'On branch main\nYour branch is up to date with \'origin/main\'.\n\nChanges to be committed:\n  (use "git restore --staged <file>..." to unstage)\n\tnew file:   src/new_module.rs\n\nChanges not staged for commit:\n  (use "git add <file>..." to update what will be committed)\n\tmodified:   src/main.rs\n\tmodified:   Cargo.toml',
+      after: 'main \u21910 | +1 staged, ~2 modified' },
+    { cmd: 'rtk git diff', savings: '70%', desc: 'File list with insertion/deletion counts',
+      before: 'diff --git a/src/main.rs b/src/main.rs\nindex 3a7f2b1..8b4e2a1 100644\n--- a/src/main.rs\n+++ b/src/main.rs\n@@ -15,7 +15,9 @@ fn main() {\n     let config = Config::load();\n-    let result = run(config);\n+    let result = run(config)\n+        .context("Failed to run main loop")\n+        .map_err(|e| eprintln!("{e:#}"));\n     std::process::exit(result.is_err() as i32);\n }',
+      after: 'src/main.rs | 3+ 1- (error handling)\ngit diff: 1 file, 3 insertions, 1 deletion' },
+    { cmd: 'rtk git show', savings: '70%', desc: 'Commit summary + stat + compact diff',
+      before: 'commit 3a7f2b1c9d8e4f5a\nAuthor: Jane Dev <jane@example.com>\nDate:   Thu Feb 27 14:32:10 2026\n\n    refactor: extract validation\n\nsrc/main.rs | 12 ++++++------\nsrc/utils.rs | 8 ++++----\n2 files changed, 10 insertions(+), 10 deletions(-)\n\ndiff --git a/src/main.rs b/src/main.rs\n...(40 more lines)',
+      after: '3a7f2b1 refactor: extract validation\nsrc/main.rs | 12 +6 -6\nsrc/utils.rs | 8 +4 -4\n2 files, 10+, 10-' },
+    { cmd: 'rtk git add', savings: '90%', desc: 'Ultra-compact confirmation',
+      before: 'warning: LF will be replaced by CRLF in src/main.rs.\nThe file will have its original line endings in your working directory.',
+      after: 'ok \u2713' },
+    { cmd: 'rtk git commit', savings: '85%', desc: 'Hash + message only',
+      before: '[main 3a7f2b1] refactor: extract validation into shared module\n 3 files changed, 25 insertions(+), 10 deletions(-)\n create mode 100644 src/validation.rs',
+      after: 'ok \u2713 3a7f2b1' },
+    { cmd: 'rtk git push', savings: '80%', desc: 'Branch confirmation only',
+      before: 'Enumerating objects: 12, done.\nCounting objects: 100% (12/12), done.\nDelta compression using up to 10 threads\nCompressing objects: 100% (8/8), done.\nWriting objects: 100% (8/8), 2.45 KiB | 2.45 MiB/s, done.\nTotal 8 (delta 5), reused 0 (delta 0)\nremote: Resolving deltas: 100% (5/5), completed with 3 local objects.\nTo github.com:user/repo.git\n   abc1234..def5678  main -> main',
+      after: 'ok \u2713 main' },
+    { cmd: 'rtk git pull', savings: '75%', desc: 'Compact merge stats',
+      before: 'remote: Enumerating objects: 5, done.\nremote: Counting objects: 100% (5/5), done.\nremote: Compressing objects: 100% (3/3), done.\nremote: Total 3 (delta 2), reused 3 (delta 2)\nUnpacking objects: 100% (3/3), done.\nFrom github.com:user/repo\n   abc1234..def5678  main -> origin/main\nUpdating abc1234..def5678\nFast-forward\n src/main.rs | 5 +++++\n 1 file changed, 5 insertions(+)',
+      after: 'ok \u2713 1 file, 5+' },
+    { cmd: 'rtk git branch', savings: '60%', desc: 'Compact branch listing',
+      before: '  feature/auth\n  feature/dashboard\n* main\n  fix/login-bug\n  release/v1.0',
+      after: '* main\n  feature/auth, feature/dashboard, fix/login-bug, release/v1.0' },
+    { cmd: 'rtk git fetch', savings: '85%', desc: 'Refs count only',
+      before: 'remote: Enumerating objects: 15, done.\nremote: Counting objects: 100% (15/15), done.\nremote: Compressing objects: 100% (8/8), done.\nremote: Total 10 (delta 5), reused 10 (delta 5)\nUnpacking objects: 100% (10/10), done.\nFrom github.com:user/repo\n   abc1234..def5678  main -> origin/main\n * [new branch]      feature/new -> origin/feature/new',
+      after: 'ok fetched (2 new refs)' },
+    { cmd: 'rtk git stash', savings: '70%', desc: 'Compact stash list/operations',
+      before: 'stash@{0}: WIP on main: 3a7f2b1 refactor: extract validation\nstash@{1}: On feature/auth: work in progress\nstash@{2}: On main: debugging session cleanup',
+      after: '{0} main: extract validation\n{1} feature/auth: work in progress\n{2} main: debugging session cleanup' },
+    { cmd: 'rtk git worktree', savings: '65%', desc: 'Compact worktree listing',
+      before: '/Users/dev/project       abc1234 [main]\n/Users/dev/project-feat  def5678 [feature/auth]\n/Users/dev/project-fix   ghi9012 [fix/login]',
+      after: 'project [main], project-feat [feature/auth], project-fix [fix/login]' },
+  ]},
+  { name: 'Cargo / Rust', savings: '60-90%', commands: [
+    { cmd: 'rtk cargo test', savings: '90%', desc: 'Show only pass/fail counts',
+      before: '   Compiling rtk v0.22.2\n    Finished test target(s) in 4.82s\n     Running unittests src/main.rs\n\nrunning 50 tests\ntest filter::tests::test_empty ... ok\ntest filter::tests::test_rust_comments ... ok\ntest filter::tests::test_python_docstring ... ok\ntest git::tests::test_log_format ... ok\n... (46 more)\n\ntest result: ok. 50 passed; 0 failed; 0 ignored',
+      after: '50 passed, 0 failed\ncargo test: ok (4.8s)' },
+    { cmd: 'rtk cargo build', savings: '70%', desc: 'Strip compilation lines, keep errors',
+      before: '   Compiling libc v0.2.153\n   Compiling cfg-if v1.0.0\n   Compiling proc-macro2 v1.0.78\n   Compiling unicode-ident v1.0.12\n   Compiling quote v1.0.35\n   Compiling syn v2.0.48\n   ... (45 more crates)\n   Compiling rtk v0.22.2\n    Finished dev [unoptimized + debuginfo] target(s) in 12.34s',
+      after: 'Compiled 52 crates\ncargo build: ok (12.3s)' },
+    { cmd: 'rtk cargo clippy', savings: '70%', desc: 'Group warnings by rule',
+      before: '    Checking rtk v0.22.2\nwarning: unused variable: `x`\n --> src/filter.rs:42:9\n  |\n42 |     let x = compute();\n  |         ^ help: prefix with underscore: `_x`\n  |\n  = note: `#[warn(unused_variables)]` on by default\n\nwarning: `rtk` generated 1 warning\n    Finished dev target(s) in 1.23s',
+      after: 'src/filter.rs:42 unused variable `x` (unused_variables)\ncargo clippy: 1 warning (1.2s)' },
+    { cmd: 'rtk cargo check', savings: '65%', desc: 'Strip checking lines, keep errors',
+      before: '    Checking libc v0.2.153\n    Checking cfg-if v1.0.0\n    Checking rtk v0.22.2\n    Finished dev [unoptimized + debuginfo] target(s) in 3.45s',
+      after: 'cargo check: ok (3.5s)' },
+    { cmd: 'rtk cargo install', savings: '70%', desc: 'Strip dependency resolution',
+      before: '  Installing rtk v0.22.2\n   Compiling libc v0.2.153\n   Compiling cfg-if v1.0.0\n   ... (45 more)\n   Compiling rtk v0.22.2\n    Finished release [optimized] target(s) in 45.67s\n  Installing /Users/dev/.cargo/bin/rtk\n   Installed package `rtk v0.22.2`',
+      after: 'Installed rtk v0.22.2 -> ~/.cargo/bin/rtk (45.7s)' },
+    { cmd: 'rtk cargo nextest', savings: '90%', desc: 'Failures-only test output',
+      before: '    Starting 50 tests across 12 binaries\n        PASS [   0.015s] rtk filter::tests::test_empty\n        PASS [   0.016s] rtk filter::tests::test_rust\n        PASS [   0.014s] rtk git::tests::test_log\n... (47 more)\n   Summary [   0.234s] 50 tests run: 50 passed, 0 failed, 0 skipped',
+      after: '50 passed, 0 failed (0.2s)\ncargo nextest: ok' },
+  ]},
+  { name: 'JavaScript / TypeScript', savings: '70-99%', commands: [
+    { cmd: 'rtk tsc', savings: '83%', desc: 'Group errors by file and error code',
+      before: 'src/server/api/auth.ts(12,5): error TS2322: Type \'string\' is not assignable to type \'number\'.\nsrc/server/api/auth.ts(15,10): error TS2345: Argument of type \'number\' is not assignable to parameter of type \'string\'.\nsrc/components/Button.tsx(8,3): error TS2339: Property \'onClick\' does not exist on type \'ButtonProps\'.\nsrc/components/Button.tsx(10,5): error TS2322: Type \'string\' is not assignable to type \'number\'.\n\nFound 4 errors in 2 files.',
+      after: 'TypeScript: 4 errors in 2 files\nsrc/server/api/auth.ts (2 errors)\n  L12: TS2322 Type \'string\' not assignable to \'number\'\n  L15: TS2345 Argument type mismatch\nsrc/components/Button.tsx (2 errors)\n  L8: TS2339 Property \'onClick\' missing\n  L10: TS2322 Type mismatch' },
+    { cmd: 'rtk lint', savings: '84%', desc: 'Group violations by rule',
+      before: '/project/src/utils.ts\n  10:5  warning  Unexpected let, use const  prefer-const\n  15:5  warning  Unexpected let, use const  prefer-const\n  22:1  error    Missing return type         @typescript-eslint/explicit-function-return-type\n\n/project/src/api.ts\n  5:10  error    \'unused\' is defined but never used  no-unused-vars\n\n\u2716 4 problems (2 errors, 2 warnings)',
+      after: 'ESLint: 4 issues (2 errors, 2 warnings) in 2 files\n  prefer-const (2x): Use const instead of let\n  explicit-function-return-type (1x)\n  no-unused-vars (1x)' },
+    { cmd: 'rtk prettier', savings: '70%', desc: 'Show only files needing formatting',
+      before: 'Checking formatting...\nsrc/components/ui/button.tsx\nsrc/lib/auth/session.ts\nsrc/pages/dashboard.tsx\nAll matched files use Prettier code style!\nCode style issues found in 3 files. Forgot to run Prettier?',
+      after: '3 files need formatting\n  button.tsx, session.ts, dashboard.tsx' },
+    { cmd: 'rtk format', savings: '70%', desc: 'Universal format checker (prettier/black/ruff)',
+      before: 'Would reformat src/main.py\nWould reformat src/utils.py\nOh no! \ud83d\udca5 \ud83d\udca5 \ud83d\udca5\n2 files would be reformatted, 5 files left unchanged.',
+      after: '2 files need formatting\n  main.py, utils.py' },
+    { cmd: 'rtk next', savings: '87%', desc: 'Route metrics + bundle stats only',
+      before: '   \u25b2 Next.js 15.2.0\n\n   Creating an optimized production build ...\n \u2713 Compiled successfully\n \u2713 Linting and checking validity of types\n \u2713 Collecting page data\n   Generating static pages (0/3)\n   Generating static pages (3/3)\n\nRoute (app)                Size    First Load JS\n\u250c \u25cb /                       1.2 kB  132 kB\n\u251c \u25cf /dashboard              2.5 kB  156 kB\n\u2514 \u03bb /api/auth               0.5 kB   89 kB\n\n\u25cb  (Static)  prerendered as static content\n\u25cf  (SSG)     prerendered as static HTML\n\u03bb  (Server)  server-side renders at runtime\n\n\u2713 Built in 34.2s',
+      after: 'Next.js Build: 3 routes in 34.2s\n  1 static, 1 SSG, 1 server\n  Largest: /dashboard 156 kB' },
+    { cmd: 'rtk vitest', savings: '99%', desc: 'Failures only with ANSI stripping',
+      before: ' \u2713 src/utils.test.ts (5 tests) 12ms\n \u2713 src/api.test.ts (8 tests) 45ms\n \u2713 src/auth.test.ts (3 tests) 23ms\n\n Test Files  3 passed (3)\n      Tests  16 passed (16)\n   Start at  15:30:45\n Duration   450ms\n\n[dotenv] Loading environment variables from .env',
+      after: '16 passed in 450ms (3 files)\nvitest: ok' },
+    { cmd: 'rtk playwright', savings: '94%', desc: 'Failures only, grouped by suite',
+      before: 'Running 5 tests using 2 workers\n\n  \u2713 auth.spec.ts:5:3 \u203a should login (2.1s)\n  \u2713 auth.spec.ts:15:3 \u203a should logout (1.5s)\n  \u2717 auth.spec.ts:25:3 \u203a should register (3.2s)\n  \u2713 dashboard.spec.ts:5:3 \u203a should load (1.8s)\n  \u2713 dashboard.spec.ts:15:3 \u203a should filter (2.0s)\n\n  1) auth.spec.ts:25:3 \u203a should register\n     Timeout waiting for selector #register-btn\n\n  4 passed, 1 failed (10.6s)',
+      after: '4 passed, 1 failed (10.6s)\nFAILED:\n  auth \u203a should register\n    Timeout waiting for selector #register-btn' },
+    { cmd: 'rtk npm', savings: '70%', desc: 'Strip boilerplate from npm operations',
+      before: 'npm warn deprecated inflight@1.0.6: This module is not supported\nnpm warn deprecated glob@7.2.3: Glob versions prior to v9 are no longer supported\nadded 847 packages, and audited 848 packages in 32s\n\n109 packages are looking for funding\n  run `npm fund` for details\n\n2 moderate severity vulnerabilities\n\nTo address all issues, run:\n  npm audit fix',
+      after: '+847 packages (32s)\n2 vulnerabilities (moderate)\nnpm install: ok' },
+    { cmd: 'rtk npx', savings: '70%', desc: 'Smart routing to specialized filters',
+      before: 'npx prisma generate\nPrisma schema loaded from prisma/schema.prisma\n\n\u2714 Generated Prisma Client to ./node_modules/@prisma/client in 234ms',
+      after: 'prisma generate: ok (234ms)' },
+    { cmd: 'rtk pnpm list', savings: '80%', desc: 'Ultra-dense dependency tree',
+      before: 'Legend: production dependency, optional only...\n\nmy-app@1.0.0 /Users/dev/project\n\ndependencies:\nexpress 4.18.2\n\u251c\u2500\u2500 accepts 1.3.8\n\u2502   \u251c\u2500\u2500 mime-types 2.1.35\n\u2502   \u2514\u2500\u2500 negotiator 0.6.3\n\u251c\u2500\u2500 body-parser 1.20.2\n... (200+ more lines)',
+      after: 'my-app@1.0.0: 23 dependencies\n  express 4.18.2, react 18.2.0, next 15.0.0, ...' },
+    { cmd: 'rtk pnpm outdated', savings: '75%', desc: 'Condensed upgrade list',
+      before: '\u250c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u252c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u252c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u252c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2510\nPackage   Current  Wanted  Latest\nexpress    4.18.2  4.18.3  5.0.0\nreact     18.2.0  18.2.0  19.0.0\ntypescript 5.3.3   5.3.3   5.4.0\n\u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518',
+      after: 'express: 4.18.2 \u2192 5.0.0\nreact: 18.2.0 \u2192 19.0.0\ntypescript: 5.3.3 \u2192 5.4.0' },
+    { cmd: 'rtk pnpm install', savings: '70%', desc: 'Progress bar filtering',
+      before: 'Lockfile is up to date, resolution step is skipped\nProgress: resolved 847, reused 847, downloaded 0, added 0, done\nPackages: +847\n+++++++++++++++++++++++++++++++++++++++++\ndependencies:\n+ express 4.18.2\n+ react 18.2.0\nDone in 3.2s',
+      after: '+847 packages (3.2s)\npnpm install: ok' },
+  ]},
+  { name: 'Python', savings: '75-90%', commands: [
+    { cmd: 'rtk pytest', savings: '90%', desc: 'State machine parser, failures only',
+      before: '=== test session starts ===\nplatform darwin -- Python 3.12.0, pytest-7.4.0\ncollected 25 items\n\ntests/test_api.py .....F....          [40%]\ntests/test_auth.py ..........         [80%]\ntests/test_utils.py .....             [100%]\n\n=== FAILURES ===\n___ test_create_user ___\n    assert response.status == 201\nE   AssertionError: assert 400 == 201\n=== 24 passed, 1 failed in 1.50s ===',
+      after: '24 passed, 1 failed (1.5s)\nFAILED:\n  test_create_user: assert 400 == 201' },
+    { cmd: 'rtk ruff check', savings: '80%', desc: 'JSON parsing, grouped by rule',
+      before: 'src/main.py:1:8: F401 [*] `os` imported but unused\nsrc/main.py:2:8: F401 [*] `sys` imported but unused\nsrc/utils.py:10:1: E501 Line too long (120 > 88)\nsrc/api.py:5:1: I001 [*] Import block is un-sorted\nFound 4 errors.\n[*] 3 fixable with `--fix`.',
+      after: 'Ruff: 4 issues (3 fixable)\n  F401 (2x): unused imports\n  E501 (1x): line too long\n  I001 (1x): unsorted imports' },
+    { cmd: 'rtk ruff format', savings: '75%', desc: 'Files needing formatting only',
+      before: 'Would reformat: src/main.py\nWould reformat: src/utils.py\n2 files would be reformatted, 8 files already formatted.',
+      after: '2 files need formatting\n  main.py, utils.py' },
+    { cmd: 'rtk pip list', savings: '75%', desc: 'Compact package listing',
+      before: 'Package            Version\n------------------ --------\nclick              8.1.7\nflask              3.0.2\njinja2             3.1.3\nmarkupsafe         2.1.5\npip                24.0\nrequests           2.31.0\nsetuptools         69.1.0\nurllib3            2.2.1\nwerkzeug           3.0.1\nwheel              0.42.0',
+      after: '10 packages\nflask 3.0.2, requests 2.31.0, click 8.1.7, ...\npip list: ok' },
+  ]},
+  { name: 'Go', savings: '75-90%', commands: [
+    { cmd: 'rtk go test', savings: '90%', desc: 'NDJSON parser, failures only',
+      before: '=== RUN   TestAdd\n--- PASS: TestAdd (0.00s)\n=== RUN   TestMultiply\n--- PASS: TestMultiply (0.00s)\n=== RUN   TestDivide\n--- FAIL: TestDivide (0.00s)\n    math_test.go:25: expected 5, got 4\nFAIL\nFAIL\texample.com/math\t0.005s',
+      after: '2 passed, 1 failed (0.005s)\nFAILED:\n  TestDivide: expected 5, got 4' },
+    { cmd: 'rtk go build', savings: '80%', desc: 'Errors only, strip noise',
+      before: '# example.com/app\n./main.go:15:2: undefined: handleRequest\n./main.go:22:5: cannot use x (variable of type string) as int\n./server.go:8:2: imported and not used: "fmt"',
+      after: 'go build: 3 errors\n  main.go:15 undefined: handleRequest\n  main.go:22 cannot use string as int\n  server.go:8 unused import: "fmt"' },
+    { cmd: 'rtk go vet', savings: '75%', desc: 'Issue filter',
+      before: '# example.com/app\nvet: ./main.go:42:2: printf: fmt.Sprintf format %d has arg of wrong type string\nvet: ./utils.go:15:3: unreachable code after return\nexit status 2',
+      after: 'go vet: 2 issues\n  main.go:42 printf: wrong type for %d\n  utils.go:15 unreachable code' },
+    { cmd: 'rtk golangci-lint', savings: '85%', desc: 'JSON parsing, grouped by linter',
+      before: 'main.go:42:2: Error return value not checked (errcheck)\nmain.go:50:2: Error return value not checked (errcheck)\nutils.go:15:5: should use strings.Contains (gosimple)\nserver.go:8:2: `fmt` is unused (unused)',
+      after: 'golangci-lint: 4 issues\n  errcheck (2x): main.go:42, main.go:50\n  gosimple (1x): utils.go:15\n  unused (1x): server.go:8' },
+  ]},
+  { name: 'GitHub CLI', savings: '26-87%', commands: [
+    { cmd: 'rtk gh pr view', savings: '87%', desc: 'Compact PR view, strip verbose metadata',
+      before: 'title:\tAdd user authentication\nstate:\tOPEN\nauthor:\tjanedev\nlabels:\tfeature, security\nassignees:\tjanedev\nreviewers:\tbobsmith\nprojects:\tSprint 12\nmilestone:\tv2.0\nnumber:\t42\nurl:\thttps://github.com/org/repo/pull/42\nadditions:\t350\ndeletions:\t45\n\n--\nThis PR adds JWT-based authentication with...\n(50 more lines of description)',
+      after: '#42 Add user authentication [OPEN]\njanedev \u2192 reviewers: bobsmith\n+350 -45 | feature, security' },
+    { cmd: 'rtk gh issue list', savings: '60%', desc: 'Compact issue listing',
+      before: 'Showing 5 of 23 issues in org/repo\n\n#101  Login page broken on mobile      bug        2026-02-25\n#98   Add dark mode support            feature    2026-02-20\n#95   Performance regression in v1.5    bug        2026-02-18',
+      after: '#101 Login page broken [bug]\n#98 Add dark mode [feature]\n#95 Performance regression [bug]' },
+    { cmd: 'rtk gh run view', savings: '70%', desc: 'Compact workflow run status',
+      before: '\u2713 CI / Build (push) completed in 2m34s\n\nJOBS\n\u2713 build (ubuntu-latest) in 1m45s\n\u2713 test (ubuntu-latest) in 2m10s\n\u2713 lint (ubuntu-latest) in 0m55s\n\nANNOTATIONS\nNo annotations',
+      after: '\u2713 CI: 3 jobs passed (2m34s)\n  build 1m45s, test 2m10s, lint 55s' },
+  ]},
+  { name: 'Docker', savings: '60-85%', commands: [
+    { cmd: 'rtk docker ps', savings: '70%', desc: 'Essential fields only',
+      before: 'CONTAINER ID   IMAGE          COMMAND                  CREATED       STATUS       PORTS                    NAMES\nabc123def456   nginx:latest   "/docker-entrypoint.\u2026"   2 hours ago   Up 2 hours   0.0.0.0:80->80/tcp       web-1\ndef789ghi012   postgres:16    "docker-entrypoint.s\u2026"   2 hours ago   Up 2 hours   0.0.0.0:5432->5432/tcp   db-1\nghi345jkl678   redis:7        "docker-entrypoint.s\u2026"   2 hours ago   Up 2 hours   6379/tcp                 cache-1',
+      after: 'web-1 (nginx) [80:80] Up 2h\ndb-1 (postgres) [5432:5432] Up 2h\ncache-1 (redis) Up 2h' },
+    { cmd: 'rtk docker images', savings: '65%', desc: 'Compact image listing',
+      before: 'REPOSITORY   TAG       IMAGE ID       CREATED        SIZE\nnginx        latest    abc123def456   2 weeks ago    187MB\nnode         20        def789ghi012   3 weeks ago    1.1GB\npostgres     16        ghi345jkl678   1 month ago    432MB\nredis        7         jkl678mno901   1 month ago    138MB',
+      after: 'nginx:latest 187MB, node:20 1.1GB\npostgres:16 432MB, redis:7 138MB\n4 images, 1.9GB total' },
+    { cmd: 'rtk docker logs', savings: '80%', desc: 'Deduplicated container logs',
+      before: '2026-02-27T10:00:00 GET /api/users 200 12ms\n2026-02-27T10:00:01 GET /api/users 200 11ms\n2026-02-27T10:00:02 GET /api/users 200 13ms\n2026-02-27T10:00:03 GET /health 200 2ms\n2026-02-27T10:00:03 GET /health 200 1ms\n2026-02-27T10:00:04 POST /api/login 200 45ms\n2026-02-27T10:00:05 GET /api/users 200 12ms',
+      after: 'GET /api/users 200 \u00d74 (~12ms)\nGET /health 200 \u00d72 (~2ms)\nPOST /api/login 200 (45ms)\n7 lines \u2192 3 groups' },
+    { cmd: 'rtk docker build', savings: '75%', desc: 'Strip BuildKit steps, keep errors + SHA',
+      before: '#1 [internal] load build definition from Dockerfile\n#1 DONE 0.0s\n#2 [internal] load metadata for docker.io/library/node:20\n#2 DONE 1.2s\n#3 [1/6] FROM docker.io/library/node:20@sha256:abc123\n#3 CACHED\n#4 [2/6] WORKDIR /app\n#4 DONE 0.1s\n#5 [3/6] COPY package*.json ./\n#5 DONE 0.1s\n#6 [4/6] RUN npm install\n#6 DONE 15.3s',
+      after: '6 steps, 1 cached, 5 executed\nBuild: ok (16.7s) sha256:abc123' },
+    { cmd: 'rtk docker compose ps', savings: '65%', desc: 'Compact service listing',
+      before: 'NAME      IMAGE           COMMAND                  SERVICE   CREATED       STATUS       PORTS\nweb-1     nginx:latest    "/docker-entrypoint.\u2026"   web       2 hours ago   Up 2 hours   0.0.0.0:80->80/tcp\napi-1     node:20         "node server.js"         api       2 hours ago   Up 2 hours   0.0.0.0:3000->3000/tcp\ndb-1      postgres:16     "docker-entrypoint.s\u2026"   db        2 hours ago   Up 2 hours   5432/tcp',
+      after: 'web (nginx) [80] Up 2h\napi (node) [3000] Up 2h\ndb (postgres) [5432] Up 2h' },
+  ]},
+  { name: 'Kubernetes', savings: '80-85%', commands: [
+    { cmd: 'rtk kubectl pods', savings: '85%', desc: 'Compact pod listing with status',
+      before: 'NAME                        READY   STATUS    RESTARTS   AGE\napi-deploy-abc123-xyz89     1/1     Running   0          2d\napi-deploy-abc123-def45     1/1     Running   0          2d\nworker-deploy-ghi678-jk12   1/1     Running   2          5d\nredis-stateful-0            1/1     Running   0          10d\ncrash-pod-mno345-pq67       0/1     CrashLoopBackOff   5   1h',
+      after: 'api-deploy (2 pods) Running 2d\nworker-deploy (1 pod) Running 5d, 2 restarts\nredis-stateful-0 Running 10d\ncrash-pod CrashLoopBackOff 5 restarts' },
+    { cmd: 'rtk kubectl services', savings: '80%', desc: 'Compact service listing',
+      before: 'NAME         TYPE           CLUSTER-IP     EXTERNAL-IP    PORT(S)        AGE\nkubernetes   ClusterIP      10.96.0.1      <none>         443/TCP        30d\napi-svc      LoadBalancer   10.96.45.123   203.0.113.10   80:31234/TCP   5d\nredis-svc    ClusterIP      10.96.78.456   <none>         6379/TCP       10d',
+      after: 'api-svc LB 203.0.113.10:80\nredis-svc ClusterIP :6379\nkubernetes ClusterIP :443' },
+    { cmd: 'rtk kubectl logs', savings: '85%', desc: 'Deduplicated pod logs',
+      before: '2026-02-27T10:00:00Z INFO Starting server on :8080\n2026-02-27T10:00:01Z INFO Connected to database\n2026-02-27T10:00:02Z INFO Request GET /health 200\n2026-02-27T10:00:03Z INFO Request GET /health 200\n2026-02-27T10:00:04Z INFO Request GET /health 200\n2026-02-27T10:00:05Z WARN High memory usage: 85%\n2026-02-27T10:00:06Z INFO Request GET /api/users 200',
+      after: 'INFO \u00d75: server started, db connected, GET /health \u00d73, GET /users\nWARN \u00d71: high memory 85%\n7 lines \u2192 2 groups' },
+  ]},
+  { name: 'Prisma', savings: '85-88%', commands: [
+    { cmd: 'rtk prisma generate', savings: '88%', desc: 'Strip ASCII art and verbose output',
+      before: 'Prisma schema loaded from prisma/schema.prisma\n\n\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588 Prisma \u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\n\n\u2714 Generated Prisma Client (v5.9.1) to ./node_modules/@prisma/client in 234ms\n\nStart using Prisma Client in Node.js:\nimport { PrismaClient } from \'@prisma/client\'\nconst prisma = new PrismaClient()',
+      after: 'prisma generate: ok (234ms)' },
+    { cmd: 'rtk prisma migrate', savings: '85%', desc: 'Migration summary only',
+      before: 'Applying migration `20260128_add_sessions`\n\nCREATE TABLE "Session" (\n  "id" TEXT NOT NULL,\n  "userId" TEXT NOT NULL,\n  "expiresAt" DATETIME,\n  CONSTRAINT "Session_pkey" PRIMARY KEY ("id"),\n  FOREIGN KEY ("userId") REFERENCES "User"("id")\n);\n\nCREATE INDEX "session_status_idx" ON "Session"("status");\n\nThe following migration was applied:\n\n20260128_add_sessions\n\n\u2714 Migration applied successfully',
+      after: 'Migration 20260128_add_sessions applied\n  +1 table, +1 index' },
+    { cmd: 'rtk prisma db-push', savings: '85%', desc: 'Schema push summary',
+      before: 'Prisma schema loaded from prisma/schema.prisma\nDatasource "db": SQLite database "dev.db"\n\nYour database is now in sync with your Prisma schema.\n\n\u2714 Generated Prisma Client to ./node_modules/@prisma/client in 189ms',
+      after: 'db-push: synced (189ms)' },
+  ]},
+  { name: 'Files & Search', savings: '60-75%', commands: [
+    { cmd: 'rtk ls', savings: '65%', desc: 'Organized directory/file listing',
+      before: 'total 128\ndrwxr-xr-x  15 user  staff   480 Feb 27 10:00 .\ndrwxr-xr-x   5 user  staff   160 Feb 20 08:30 ..\n-rw-r--r--   1 user  staff  2048 Feb 27 09:55 Cargo.toml\n-rw-r--r--   1 user  staff   480 Feb 25 14:20 Cargo.lock\ndrwxr-xr-x   4 user  staff   128 Feb 27 10:00 src\ndrwxr-xr-x   3 user  staff    96 Feb 26 16:40 tests\ndrwxr-xr-x   2 user  staff    64 Feb 24 11:10 scripts\n-rw-r--r--   1 user  staff  8192 Feb 27 08:00 README.md',
+      after: 'src/ tests/ scripts/\nCargo.toml Cargo.lock README.md\nls: 3 dirs, 3 files' },
+    { cmd: 'rtk tree', savings: '65%', desc: 'Compact tree view with aggregation',
+      before: '.\n\u251c\u2500\u2500 src\n\u2502   \u251c\u2500\u2500 main.rs\n\u2502   \u251c\u2500\u2500 git.rs\n\u2502   \u251c\u2500\u2500 filter.rs\n\u2502   \u251c\u2500\u2500 utils.rs\n\u2502   \u2514\u2500\u2500 config.rs\n\u251c\u2500\u2500 tests\n\u2502   \u251c\u2500\u2500 common\n\u2502   \u2502   \u2514\u2500\u2500 mod.rs\n\u2502   \u2514\u2500\u2500 fixtures\n\u2502       \u2514\u2500\u2500 git_log_raw.txt\n\u2514\u2500\u2500 Cargo.toml\n\n3 directories, 8 files',
+      after: 'src/ (5 files: main.rs, git.rs, ...)\ntests/ (2 dirs, 2 files)\nCargo.toml\n3 dirs, 8 files' },
+    { cmd: 'rtk read', savings: '60%', desc: 'Intelligent file filtering by level',
+      before: '// This is a utility module for common operations.\n// It provides helper functions used across the application.\n\nuse std::fs;\nuse std::path::Path;\n\n/// Reads a file and returns its contents as a string.\n/// \n/// # Arguments\n/// * `path` - The file path to read\n///\n/// # Returns\n/// The file contents or an error\npub fn read_file(path: &Path) -> Result<String> {\n    fs::read_to_string(path)\n        .context("Failed to read file")\n}',
+      after: 'use std::fs;\nuse std::path::Path;\n\npub fn read_file(path: &Path) -> Result<String> {\n    fs::read_to_string(path)\n        .context("Failed to read file")\n}' },
+    { cmd: 'rtk grep', savings: '75%', desc: 'Group by file, truncate lines',
+      before: 'src/main.rs:15:fn main() {\nsrc/main.rs:42:    let result = main_inner();\nsrc/lib.rs:8:pub fn main_inner() -> Result<()> {\nsrc/lib.rs:12:    // Main application logic\nsrc/config.rs:55:    /// Load main configuration\ntests/integration.rs:10:fn test_main() {',
+      after: 'src/main.rs (2 matches)\n  :15 fn main() {\n  :42 let result = main_inner();\nsrc/lib.rs (2 matches)\n  :8  pub fn main_inner()\n  :12 // Main application logic\nsrc/config.rs:55 Load main configuration\ntests/integration.rs:10 test_main()\ngrep: 6 matches in 4 files' },
+    { cmd: 'rtk find', savings: '70%', desc: 'Compact tree output',
+      before: './src/main.rs\n./src/git.rs\n./src/filter.rs\n./src/utils.rs\n./src/config.rs\n./tests/common/mod.rs\n./tests/fixtures/git_log_raw.txt\n./scripts/test-all.sh\n./Cargo.toml\n./README.md',
+      after: 'src/ (5 .rs files)\ntests/ (2 files)\nscripts/test-all.sh\nCargo.toml, README.md\nfind: 10 files' },
+    { cmd: 'rtk diff', savings: '70%', desc: 'Ultra-condensed diff',
+      before: '--- a/config.json\n+++ b/config.json\n@@ -1,5 +1,5 @@\n {\n-  "port": 3000,\n+  "port": 8080,\n   "host": "localhost",\n-  "debug": false\n+  "debug": true\n }',
+      after: 'config.json | 2+ 2-\n  port: 3000 \u2192 8080\n  debug: false \u2192 true' },
+    { cmd: 'rtk json', savings: '60%', desc: 'Structure without values',
+      before: '{"status":"ok","data":{"users":[{"id":1,"name":"Alice","email":"alice@example.com","role":"admin","created_at":"2026-01-15T10:00:00Z","preferences":{"theme":"dark","notifications":true}},{"id":2,"name":"Bob","email":"bob@example.com","role":"user"}],"total":2,"page":1}}',
+      after: '{status, data: {users: [{id,name,email,role,...}\u00d72], total, page}}' },
+    { cmd: 'rtk smart', savings: '80%', desc: '2-line technical summary',
+      before: '(any command output \u2014 500+ characters of verbose text, logs, compilation output, etc.)',
+      after: '[2-line heuristic summary of the output]\nsmart: summarized 500 chars \u2192 80 chars' },
+  ]},
+  { name: 'System & Infrastructure', savings: '60-80%', commands: [
+    { cmd: 'rtk ps', savings: '80%', desc: 'Notable processes only (>0.1% CPU)',
+      before: 'USER     PID  %CPU %MEM    VSZ   RSS TTY  STAT START   TIME COMMAND\nroot       1   0.0  0.1 168940 11884 ?    Ss   Feb20   0:15 /sbin/init\nroot       2   0.0  0.0      0     0 ?    S    Feb20   0:00 [kthreadd]\nuser    1234   2.1  1.5 4825432 126532 ?  Sl   10:00   1:23 node server.js\nuser    1235   0.3  0.8 2541280 68432 ?   Sl   10:00   0:15 python3 worker.py\n... (150 more lines)',
+      after: 'user  1234  2.1% 126M node server.js\nuser  1235  0.3%  68M python3 worker.py\nps: 152 processes, 2 notable (>0.1% CPU)' },
+    { cmd: 'rtk du', savings: '70%', desc: 'Top entries by size',
+      before: '4.0K\t./scripts\n8.0K\t./tests/fixtures\n12K\t./tests/common\n20K\t./tests\n1.2M\t./src\n5.4M\t./target/debug\n120M\t./target\n122M\t.',
+      after: 'target/ 120M (98%)\nsrc/ 1.2M\ntests/ 20K\ndu: 122M total' },
+    { cmd: 'rtk df', savings: '70%', desc: 'Real disks only with usage warnings',
+      before: 'Filesystem     1K-blocks      Used Available Use% Mounted on\nudev             8176084         0   8176084   0% /dev\ntmpfs            1638420      2124   1636296   1% /run\n/dev/sda1      244506132 198234568  33780112  86% /\ntmpfs            8192096    457216   7734880   6% /dev/shm\n/dev/sdb1      488386584  45678912 442707672  10% /data',
+      after: '/dev/sda1 233G 86% used \u26a0\ufe0f\n/dev/sdb1 466G 10% used\ndf: 2 disks' },
+    { cmd: 'rtk make', savings: '70%', desc: 'Strip compilation, keep errors',
+      before: 'gcc -c -o main.o main.c\ngcc -c -o utils.o utils.c\ngcc -c -o server.o server.c\nserver.c:42:5: error: implicit declaration of function \'handle_request\'\ngcc -c -o config.o config.c\ngcc -o app main.o utils.o server.o config.o\ncollect2: error: ld returned 1 exit status\nmake: *** [app] Error 1',
+      after: 'server.c:42 error: implicit declaration \'handle_request\'\nmake: FAILED (ld error)' },
+    { cmd: 'rtk sqlite3', savings: '70%', desc: 'Truncate rows with summary',
+      before: '1|Alice|Engineering|95000\n2|Bob|Marketing|87000\n3|Carol|Engineering|102000\n4|Dave|Sales|78000\n5|Eve|Engineering|99000\n... (95 more rows)',
+      after: '1|Alice|Engineering|95000\n2|Bob|Marketing|87000\n...\nsqlite3: 100 rows \u00d7 4 cols' },
+    { cmd: 'rtk lsof', savings: '80%', desc: 'Group by state, strip columns',
+      before: 'COMMAND   PID   USER   FD   TYPE  DEVICE  SIZE/OFF  NODE NAME\nnode    12345  user   22u  IPv4  0x1234  0t0       TCP *:3000 (LISTEN)\nnode    12345  user   23u  IPv4  0x1235  0t0       TCP 127.0.0.1:3000->127.0.0.1:52345 (ESTABLISHED)\npostgre 12346  user   10u  IPv4  0x1236  0t0       TCP *:5432 (LISTEN)',
+      after: 'LISTEN: node :3000, postgres :5432\nESTABLISHED: node :3000\u21923 connections\nlsof: 3 entries' },
+    { cmd: 'rtk bq', savings: '75%', desc: 'Strip borders, truncate rows',
+      before: '+--------+-----------+--------+\n| name   | department| salary |\n+--------+-----------+--------+\n| Alice  | Eng       |  95000 |\n| Bob    | Marketing |  87000 |\n| Carol  | Eng       | 102000 |\n+--------+-----------+--------+',
+      after: 'Alice|Eng|95000\nBob|Marketing|87000\nCarol|Eng|102000\nbq: 3 rows \u00d7 3 cols' },
+  ]},
+  { name: 'Network & Utilities', savings: '60-80%', commands: [
+    { cmd: 'rtk curl', savings: '70%', desc: 'JSON structure without values',
+      before: '{"status":"ok","data":{"users":[{"id":1,"name":"Alice","email":"alice@example.com","role":"admin","created_at":"2026-01-15T10:00:00Z","updated_at":"2026-02-20T14:30:00Z","last_login":"2026-02-27T09:00:00Z","preferences":{"theme":"dark","notifications":true}},{"id":2,"name":"Bob","email":"bob@example.com","role":"user"}],"total":2,"page":1}}',
+      after: '{status, data: {users: [{id,name,email,role,...}\u00d72], total:2, page:1}}\ncurl: 200 OK, 1 object' },
+    { cmd: 'rtk wget', savings: '65%', desc: 'Strip progress bars',
+      before: '--2026-02-27 10:00:00--  https://example.com/file.tar.gz\nResolving example.com... 93.184.216.34\nConnecting to example.com|93.184.216.34|:443... connected.\nHTTP request sent, awaiting response... 200 OK\nLength: 15728640 (15M) [application/gzip]\nSaving to: \'file.tar.gz\'\n\nfile.tar.gz   100%[========>]  15.00M  12.5MB/s    in 1.2s\n\n2026-02-27 10:00:01 (12.5 MB/s) - \'file.tar.gz\' saved [15728640/15728640]',
+      after: 'wget: file.tar.gz 15M (1.2s, 12.5 MB/s)' },
+    { cmd: 'rtk wc', savings: '60%', desc: 'Compact word/line/byte count',
+      before: '      42     156    1234 src/main.rs\n      88     312    2567 src/utils.rs\n      25      98     789 src/config.rs\n     155     566    4590 total',
+      after: '3 files, 155 lines, 4.5KB total' },
+    { cmd: 'rtk log', savings: '80%', desc: 'Deduplicate with counts',
+      before: '2026-02-27T14:32:10 INFO  server started on :8080\n2026-02-27T14:32:11 DEBUG loading config\n2026-02-27T14:32:11 INFO  connected to database\n2026-02-27T14:32:12 DEBUG running migrations\n2026-02-27T14:32:12 INFO  migrations complete (3 applied)\n2026-02-27T14:32:13 WARN  cache miss for key "session:abc"\n2026-02-27T14:32:13 INFO  request GET /api/users 200 12ms\n2026-02-27T14:32:14 INFO  request POST /api/login 200 45ms\n... (200 more lines)',
+      after: 'INFO  \u00d75  server started, db connected, migrations (3), GET /users, POST /login\nDEBUG \u00d72  config load, migrations\nWARN  \u00d71  cache miss\nlog: 208 lines \u2192 3 groups' },
+    { cmd: 'rtk err', savings: '85%', desc: 'Show only errors and warnings',
+      before: 'INFO  Starting application\nINFO  Loading configuration\nDEBUG Connecting to database\nINFO  Connected successfully\nWARN  Slow query detected (>500ms)\nERROR Failed to send email: SMTP timeout\nINFO  Retrying...\nINFO  Email sent successfully',
+      after: 'WARN  Slow query detected (>500ms)\nERROR Failed to send email: SMTP timeout\nerr: 2 issues (1 error, 1 warning)' },
+    { cmd: 'rtk summary', savings: '80%', desc: 'Heuristic summary of any output',
+      before: '(any verbose command output, typically 100+ lines of build logs, test results, or system information)',
+      after: '[2-3 line heuristic summary]\nsummary: 100 lines \u2192 3 lines' },
+  ]},
+];
+
+// --- Catalog Rendering ---
+function renderCatalog() {
+  const container = document.getElementById('catalog-body');
+  if (!container) return;
+  let html = '';
+  COMMAND_CATALOG.forEach((cat, ci) => {
+    const n = cat.commands.length;
+    html += '<div class="cat-group" data-cat="' + ci + '">';
+    html += '<div class="cat-header" onclick="toggleCategory(this)" data-cat="' + ci + '">';
+    html += '<h3>' + esc(cat.name) + '</h3>';
+    html += '<span class="cat-badge">' + n + ' command' + (n > 1 ? 's' : '') + '</span>';
+    html += '<span class="cat-savings">' + esc(cat.savings) + '</span>';
+    html += '<span class="chevron">\u25b8</span>';
+    html += '</div>';
+    html += '<div class="cat-body" id="catbody-' + ci + '">';
+    cat.commands.forEach((cmd, mi) => {
+      const id = 'catex-' + ci + '-' + mi;
+      const search = (cmd.cmd + ' ' + cmd.desc + ' ' + cat.name).toLowerCase();
+      html += '<div class="cmd-entry" data-search="' + esc(search) + '">';
+      html += '<div class="cmd-entry-header" onclick="toggleCmdExample(\'' + id + '\')">';
+      html += '<span class="cmd-entry-name">' + esc(cmd.cmd) + '</span>';
+      html += '<span class="cmd-entry-desc">' + esc(cmd.desc) + '</span>';
+      html += '<span class="cmd-entry-savings">' + esc(cmd.savings) + '</span>';
+      html += '</div>';
+      html += '<div class="cmd-example" id="' + id + '">';
+      html += '<div class="example-content">';
+      html += '<div class="example-box"><h4>Before (raw)</h4><pre>' + esc(cmd.before) + '</pre></div>';
+      html += '<div class="example-box"><h4>After (rtk)</h4><pre>' + esc(cmd.after) + '</pre></div>';
+      html += '</div></div></div>';
+    });
+    html += '</div></div>';
+  });
+  container.innerHTML = html;
+}
+
+function toggleCategory(el) {
+  const ci = el.dataset.cat;
+  const body = document.getElementById('catbody-' + ci);
+  if (!body) return;
+  el.classList.toggle('open');
+  body.classList.toggle('open');
+}
+
+function toggleCmdExample(id) {
+  const el = document.getElementById(id);
+  if (el) el.classList.toggle('open');
+}
+
+function filterCatalog(query) {
+  const q = query.toLowerCase().trim();
+  document.querySelectorAll('.cat-group').forEach(group => {
+    const entries = group.querySelectorAll('.cmd-entry');
+    let anyVisible = false;
+    entries.forEach(entry => {
+      const match = !q || entry.dataset.search.includes(q);
+      entry.classList.toggle('hidden', !match);
+      if (match) anyVisible = true;
+    });
+    group.classList.toggle('hidden', !anyVisible);
+    if (q && anyVisible) {
+      const header = group.querySelector('.cat-header');
+      const body = group.querySelector('.cat-body');
+      if (header && !header.classList.contains('open')) { header.classList.add('open'); body.classList.add('open'); }
+    }
+  });
+}
+
 function loadFromPaste() {
   try {
     const data = JSON.parse(document.getElementById('paste-area').value);
@@ -542,6 +997,7 @@ function tryLoadData() {
     .catch(() => { /* show paste UI as fallback */ });
 }
 tryLoadData();
+renderCatalog();
 </script>
 </body>
 </html>

@@ -19,7 +19,7 @@ rtk gain              # Should work (not "command not found")
 which rtk             # Verify correct binary
 ```
 
-⚠️ **Name collision**: If `rtk gain` fails, you may have reachingforthejack/rtk (Rust Type Kit) installed instead.
+If `rtk gain` fails, rtk-plus may not be installed. Install with: `cargo install --git https://github.com/dioptx/rtk-plus`
 
 ## Hook-Based Usage
 
