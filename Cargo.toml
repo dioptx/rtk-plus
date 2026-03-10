@@ -1,6 +1,6 @@
 [package]
 name = "rtk-plus"
-version = "0.27.2"
+version = "0.23.0"
 edition = "2021"
 authors = ["Patrick Szymkowiak", "Yoryos Vallianos"]
 description = "Extended fork of RTK (Rust Token Killer) - CLI proxy to minimize LLM token consumption"
